@@ -647,7 +647,7 @@ These need `docs:manage`.
 { "name": "page.create", "arguments": { "title": "Release notes 14.36", "text": "# What changed\n\n- Faster lists\n- A new importer", "projectId": "<project id>" } }
 ```
 
-`page.update`: a doc's title, its text, or both. The text replaces the body. What it replaces is kept in the doc's version history first, under the person behind the token, so a person can always restore it.
+`page.update`: a doc's title, its text, or both. The text replaces the body. A doc's text shows each picture as a line such as `[Image: Chart]`, and a second picture with the same caption as `[Image: Chart (2)]`. Send that line back unchanged, on a line of its own, and the picture stays, there or wherever the line was moved to. `picturesLeftOut` in the answer lists the pictures whose line was not sent back; they are no longer in the doc. What the text replaces is kept in the doc's version history first, under the person behind the token, so a person can always restore it.
 
 ```json
 { "name": "page.update", "arguments": { "pageId": "<page id>", "text": "# What changed\n\n- Faster lists" } }

@@ -31,9 +31,20 @@ const dataOf = async (handler, request) => {
     return answer.data || {};
 };
 
-const blocksOf = (text) => {
+const readText = (text) => {
     if (typeof text !== 'string' || text.length > TEXT_MAX) throw refuse(`The text can be at most ${TEXT_MAX} characters. Shorten it and try again.`);
-    return require('../Pages/helpers/markdownBlocks').markdownToBlocks(text);
+    return text;
+};
+
+const toBlocks = (text) => require('../Pages/helpers/markdownBlocks').markdownToBlocks(text);
+
+/* The doc's new blocks, and the lines of the pictures the text left out. */
+const rewritten = async ({ companyId, uid, pageId, text }) => {
+    const { shownBlocks } = require('../Pages/helpers/blocksToMarkdown');
+    const { withPictures } = require('../Pages/helpers/pagePictures');
+    const sent = readText(text);
+    const page = await dataOf(require('../Pages/controller').getPage, { companyId, uid, params: { id: pageId } });
+    return withPictures(sent, shownBlocks(page.content), toBlocks);
 };
 
 const titleOf = (title) => {
@@ -53,7 +64,7 @@ const executors = {
             ...(params.projectId ? { projectId: idOf(params.projectId) } : {}),
             ...(params.parentPageId ? { parentPageId: idOf(params.parentPageId) } : {}),
             ...(params.taskId ? { linkedTasks: [idOf(params.taskId)] } : {}),
-            ...(params.text !== undefined ? { contentBlocks: blocksOf(params.text) } : {}),
+            ...(params.text !== undefined ? { contentBlocks: toBlocks(readText(params.text)) } : {}),
         } });
         const pageId = idOf(created._id);
         return { result: { pageId, title: created.title || '', draft: true }, undo: { kind: 'page', pageId }, entityType: 'page', entityId: pageId, entityName: created.title || '' };
@@ -63,17 +74,16 @@ const executors = {
         const uid = personOf(actor);
         const pageId = idOf(params.pageId);
         if (!OBJECT_ID.test(pageId)) throw refuse('That doc was not found. Check the id, or ask the person which doc they mean.');
-        const body = {
-            ...(params.title !== undefined ? { title: titleOf(params.title) } : {}),
-            ...(params.text !== undefined ? { contentBlocks: blocksOf(params.text) } : {}),
-        };
+        const title = params.title !== undefined ? { title: titleOf(params.title) } : {};
+        const { blocks, leftOut = [] } = params.text !== undefined ? await rewritten({ companyId, uid, pageId, text: params.text }) : {};
+        const body = { ...title, ...(blocks ? { contentBlocks: blocks } : {}) };
         if (!Object.keys(body).length) throw refuse('Give a new title, a new text, or both.');
         // The state about to be replaced is kept as a version first, so this change can always be put back.
         const kept = await answerOf(require('../Pages/versions').saveVersion, { companyId, uid, params: { id: pageId }, body: {} });
         const versionId = kept && kept.status === true && kept.data ? idOf(kept.data._id) : '';
         const updated = await dataOf(require('../Pages/controller').updatePage, { companyId, uid, params: { id: pageId }, body });
         return {
-            result: { pageId, title: updated.title || '' },
+            result: { pageId, title: updated.title || '', ...(leftOut.length ? { picturesLeftOut: leftOut } : {}) },
             undo: versionId ? { kind: 'pageVersion', pageId, versionId, projectId: idOf(updated.ProjectID) } : null,
             entityType: 'page', entityId: pageId, entityName: updated.title || '',
         };

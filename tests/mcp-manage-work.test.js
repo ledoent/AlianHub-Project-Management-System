@@ -560,6 +560,15 @@ describe('page.create and page.update for a token created to write docs', () => 
         expect(page(fx.pageOpen._id)).toMatchObject({ title: 'Runbook', rawText: 'Old body', updatedBy: OWNER });
     });
 
+    it('keeps a doc\'s pictures when the text it was shown is sent back with a change', async () => {
+        const blocks = [{ id: 'b1', type: 'paragraph', data: { text: 'Old body' } }, { id: 'b2', type: 'image', data: { key: `Pages/${fx.pageOpen._id}/rack.png`, url: '', caption: 'Rack' } }];
+        page(fx.pageOpen._id).content = { html: '', blocks: { blocks } };
+        const { text } = await rpc(docsOnly(MEMBER), 'docs.read', { pageId: fx.pageOpen._id });
+        const out = await rpc(docsOnly(MEMBER), 'page.update', { pageId: fx.pageOpen._id, text: text.replace('Old', 'New') });
+        expect(out.result).toEqual({ pageId: fx.pageOpen._id, title: 'Runbook' });
+        expect(page(fx.pageOpen._id).content.blocks.blocks).toEqual([{ type: 'paragraph', data: { text: 'New body' } }, blocks[1]]);
+    });
+
     it.each([
         ['a doc in a project the member cannot open', MEMBER, () => fx.pagePrivate],
         ['another person\'s private doc', MEMBER, () => fx.pageTheirs],

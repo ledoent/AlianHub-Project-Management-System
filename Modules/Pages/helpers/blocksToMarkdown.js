@@ -1,6 +1,6 @@
 'use strict';
 
-const { CALLOUT_TONES, listItemContent, listItemChildren, taskToken } = require('./pageContent');
+const { CALLOUT_TONES, contentToEditorData, htmlToBlocks, listItemContent, listItemChildren, taskToken } = require('./pageContent');
 
 const TAG = /<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi;
 const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
@@ -102,10 +102,10 @@ const tableLines = ({ content, withHeadings }) => {
     return [line(Array.from({ length: width }, (_, i) => head[i] || '')), line(Array(width).fill('---')), ...body.map(line)].join('\n');
 };
 
-const imageLine = ({ url, key, caption }) => {
+const imageLine = ({ url, key, caption }, number = 1) => {
     if (!url && !key) return '';
     const words = label(String(caption || '').replace(/\s+/g, ' ').trim());
-    const name = words ? `Image: ${words}` : 'Image';
+    const name = `${words ? `Image: ${words}` : 'Image'}${number > 1 ? ` (${number})` : ''}`;
     return url && !/^data:/i.test(url) ? link(name, url) : `[${name}]`;
 };
 
@@ -132,7 +132,6 @@ const blockLines = ({ type, data }) => {
         }
         case 'table': return tableLines(data);
         case 'delimiter': return '---';
-        case 'image': return imageLine(data);
         case 'embed': {
             const source = data.source || data.embed || '';
             return source ? link(label(inline(data.caption, ' ') || source), source) : '';
@@ -143,10 +142,41 @@ const blockLines = ({ type, data }) => {
     }
 };
 
-const blocksToMarkdown = (blocks) => (Array.isArray(blocks) ? blocks : [])
-    .filter((block) => block && typeof block === 'object')
-    .map((block) => blockLines({ type: block.type, data: block.data || {} }))
-    .filter(Boolean)
-    .join('\n\n');
+/* No two pictures of a doc share a line, so a line that an agent sends back names one of them (pagePictures.js). */
+const imageNamer = () => {
+    const used = new Map();
+    return (data) => {
+        const plain = imageLine(data);
+        let line = plain;
+        let number = used.get(plain) || 1;
+        while (line && used.has(line)) {
+            number += 1;
+            line = imageLine(data, number);
+        }
+        used.set(line, 1);
+        used.set(plain, number);
+        return line;
+    };
+};
 
-module.exports = { blocksToMarkdown };
+const linesOf = (blocks) => {
+    const nameImage = imageNamer();
+    return (Array.isArray(blocks) ? blocks : [])
+        .filter((block) => block && typeof block === 'object')
+        .map((block) => ({ block, line: block.type === 'image' ? nameImage(block.data || {}) : blockLines({ type: block.type, data: block.data || {} }) }))
+        .filter(({ line }) => line);
+};
+
+const blocksToMarkdown = (blocks) => linesOf(blocks).map(({ line }) => line).join('\n\n');
+
+const picturesByLine = (blocks) => new Map(linesOf(blocks).filter(({ block }) => block.type === 'image').map(({ line, block }) => [line, block]));
+
+/* The blocks a doc's Markdown is made from: an older doc holds html alone. */
+const shownBlocks = (content) => {
+    const { blocks, html } = content || {};
+    const saved = contentToEditorData({ blocks }).blocks;
+    // htmlToBlocks reads each line as a block of its own, which cuts a tag that runs over two.
+    return saved.length ? saved : htmlToBlocks(String(html || '').replace(/[\r\n]+/g, ' '));
+};
+
+module.exports = { blocksToMarkdown, picturesByLine, shownBlocks };
