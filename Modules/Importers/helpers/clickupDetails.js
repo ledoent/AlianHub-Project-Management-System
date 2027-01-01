@@ -4,7 +4,6 @@ const { parseDate } = require('./csvRules');
 const { safeHref } = require('../../CustomField/fieldTypes/url');
 
 const MAX_COMMENTS = 200;
-const MAX_COMMENT_LENGTH = 10000;
 const MAX_CHECKLIST_ITEMS = 200;
 const MAX_ITEM_LENGTH = 500;
 const MAX_LINKS = 50;
@@ -82,8 +81,7 @@ const parseComments = (raw) => {
     const entries = parsed === undefined ? [text] : [].concat(parsed);
     const comments = entries.map(commentOf)
         .filter((comment) => comment && comment.text)
-        .slice(0, MAX_COMMENTS)
-        .map((comment) => ({ ...comment, text: comment.text.slice(0, MAX_COMMENT_LENGTH) }));
+        .slice(0, MAX_COMMENTS);
     return comments.every((comment) => comment.at)
         ? comments.map((comment, index) => ({ comment, index })).sort((a, b) => a.comment.at.localeCompare(b.comment.at) || a.index - b.index).map(({ comment }) => comment)
         : comments;

@@ -33,6 +33,7 @@ const mongoHelper = require('../Modules/Tasks/helpers/mongo_helper');
 const { taskMongo } = require('../Modules/Tasks/helpers/task_class_Mongo');
 const { SCHEMA_TYPE } = require('../Config/schemaType');
 const importers = require('../Modules/Importers/controller');
+const { MAX_TEXT_LENGTH } = require('../Modules/Importers/helpers/importedText');
 const guardFixture = require('./fixtures/taskWriteGuard');
 
 mongoHelper.getTotalSprintCount = async () => true;
@@ -98,6 +99,42 @@ describe('an imported description shows in the task panel', () => {
     it('stays empty for a task that brought no description', async () => {
         await call(importers.importFromJira, { rows: [{ Summary: 'Imported', Status: 'To Do' }] });
         expect(taskNamed('Imported').descriptionBlock).toEqual({});
+    });
+});
+
+describe('a long imported text', () => {
+    const LONG = `${'A line of a long description.\n'.repeat(1500)}The end`;
+    const TOO_LONG = `${LONG}${'x'.repeat(MAX_TEXT_LENGTH)}`;
+    const filesWith = (text) => [
+        ['ClickUp', importers.importFromClickUp, { rows: [{ 'Task ID': 'a1', 'Task Name': 'Imported', 'Task Content': text, Comments: JSON.stringify([{ text, by: 'sam@other.test', date: '2026-01-02T10:00:00Z' }]), Status: 'to do' }] }],
+        ['a CSV', importers.importFromCsv, { rows: [{ Title: 'Imported', Description: text }] }],
+        ['Jira', importers.importFromJira, { rows: [{ Summary: 'Imported', Status: 'To Do', Description: text }] }],
+        ['Trello', importers.importFromTrello, { board: {
+            lists: [{ id: 'l1', name: 'To Do', closed: false }],
+            cards: [{ id: 'c1', name: 'Imported', desc: text, idList: 'l1', closed: false }],
+            actions: [{ type: 'commentCard', date: '2026-01-02T10:00:00Z', memberCreator: { fullName: 'Sam' }, data: { card: { id: 'c1' }, text } }],
+        } }],
+        ['Asana', importers.importFromAsana, { asana: { data: [{ gid: '1', name: 'Imported', notes: text }] } }],
+        ['Monday', importers.importFromMonday, { rows: [{ Name: 'Imported', Notes: text }] }],
+    ];
+    const comments = () => mockDb.store[SCHEMA_TYPE.COMMENTS] || [];
+
+    it.each(filesWith(LONG))('arrives whole from %s, and the task panel shows all of it', async (source, handler, body) => {
+        const res = await call(handler, body);
+        const stored = taskNamed('Imported');
+        expect(stored.rawDescription).toBe(LONG);
+        expect(stored.descriptionBlock.blocks).toHaveLength(1501);
+        expect(stored.descriptionBlock.blocks.at(-1).data.text).toBe('The end');
+        expect(comments().map((comment) => comment.message.endsWith(LONG))).toEqual(['ClickUp', 'Trello'].includes(source) ? [true] : []);
+        expect(res.body.data.adjusted).toBeUndefined();
+    });
+
+    it.each(filesWith(TOO_LONG))('is cut past the limit from %s, and the import says so', async (_source, handler, body) => {
+        const res = await call(handler, body);
+        expect(res.body.status).toBe(true);
+        expect(taskNamed('Imported').rawDescription).toBe(TOO_LONG.slice(0, MAX_TEXT_LENGTH));
+        expect(res.body.data.adjusted).toEqual({ tooDeep: 0, parentMissing: 0, cycle: 0, textCut: 1, rows: [{ name: 'Imported', reason: 'TEXT_CUT' }] });
+        expect(res.body.statusText).toContain('1 task had a description or comment that was too long and was cut.');
     });
 });
 

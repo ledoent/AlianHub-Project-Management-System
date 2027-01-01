@@ -112,6 +112,7 @@ describe('a ClickUp export imported into an existing project', () => {
             tooDeep: 2,
             parentMissing: 1,
             cycle: 0,
+            textCut: 0,
             rows: [
                 { name: 'Too deep', reason: 'TOO_DEEP' },
                 { name: 'Deeper still', reason: 'TOO_DEEP' },

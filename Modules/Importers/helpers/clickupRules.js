@@ -260,7 +260,7 @@ const transformClickUpRows = ({ rows, statusFor, leaderId, dayFirst }) => {
             AssigneeUserId: [],
             memberEmails: people.filter((person) => person.includes('@')).map((email) => email.toLowerCase()),
             DueDate: due ? due.toISOString() : null,
-            rawDescription: cell(row, index, 'description').slice(0, 10000),
+            rawDescription: cell(row, index, 'description'),
             ParentTaskId: cell(row, index, 'parent'),
             emptyCells: ['status', 'priority'].filter((key) => !cell(row, index, key)),
         };

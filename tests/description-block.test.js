@@ -1,4 +1,4 @@
-const { descriptionBlockFrom, hasBlocks, withDescriptionBlock } = require('../Modules/Tasks/helpers/descriptionBlock');
+const { MAX_BLOCKS, descriptionBlockFrom, hasBlocks, withDescriptionBlock } = require('../Modules/Tasks/helpers/descriptionBlock');
 
 const blocksOf = (text, options) => descriptionBlockFrom(text, options).blocks;
 const paragraph = (text) => ({ type: 'paragraph', data: { text } });
@@ -75,8 +75,8 @@ describe('a description written as text, as the task editor stores it', () => {
     });
 
     it('bounds what one description becomes', () => {
-        const long = Array.from({ length: 3000 }, (_, index) => `line ${index}`).join('\n');
-        expect(blocksOf(long).length).toBeLessThanOrEqual(1000);
+        const long = Array.from({ length: MAX_BLOCKS + 1000 }, (_, index) => `line ${index}`).join('\n');
+        expect(blocksOf(long)).toHaveLength(MAX_BLOCKS);
     });
 });
 

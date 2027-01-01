@@ -752,6 +752,7 @@ export default {
         summary_too_deep: "{count} subtask(s) were deeper than three levels and were placed under their nearest parent:",
         summary_parent_missing: "{count} row(s) named a parent that is not in the file and were imported as tasks:",
         summary_cycle: "{count} row(s) named parents that loop and were imported as tasks:",
+        summary_text_cut: "{count} task(s) had a description or comment that was too long, and its end was left out:",
         counts_caption_plan: "What this import will bring in",
         counts_caption_done: "What came in",
         counts_col_kind: "What",
@@ -5770,6 +5771,7 @@ export default {
         adjusted_too_deep: "{count} subtask(s) were deeper than three levels and were placed under their nearest parent:",
         adjusted_parent_missing: "{count} row(s) named a parent that is not in the file and were imported as tasks:",
         adjusted_cycle: "{count} row(s) named parents that loop and were imported as tasks:",
+        adjusted_text_cut: "{count} task(s) had a description or comment that was too long, and its end was left out:",
     },
     Language: {
         title: "Language & region",

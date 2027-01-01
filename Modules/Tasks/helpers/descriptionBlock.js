@@ -5,7 +5,7 @@
  * the way cleanRichText.js writes them, so a document built here is stored as it was built. */
 
 const EDITOR_VERSION = '2.30.7';
-const MAX_BLOCKS = 1000;
+const MAX_BLOCKS = 5000;
 
 const BULLET = /^\s*[-*+•]\s+(.*)$/;
 const NUMBERED = /^\s*\d{1,3}[.)]\s+(.*)$/;
@@ -107,4 +107,4 @@ const withDescriptionBlock = (task) => {
     return task;
 };
 
-module.exports = { EDITOR_VERSION, descriptionBlockFrom, descriptionBlockFor, withDescriptionBlock, hasBlocks };
+module.exports = { EDITOR_VERSION, MAX_BLOCKS, descriptionBlockFrom, descriptionBlockFor, withDescriptionBlock, hasBlocks };
