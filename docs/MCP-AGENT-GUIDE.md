@@ -97,7 +97,7 @@ Taking it back works at each level and takes effect on the app's next call: an o
 | `subtask.create` | `tasks:write` | At once. A subtask under a task | Three levels deep at most |
 | `timelog.start` | `time:write` | At once. Starts your timer on a task | Your own time only |
 | `timelog.stop` | `time:write` | At once. Stops the running timer and writes the entry | Your own time only |
-| `docs.read` | `docs:read` | Reads. A doc linked from a task, by page id | Text up to 40000 characters |
+| `docs.read` | `docs:read` | Reads. A doc linked from a task as Markdown, by page id | Text up to 40000 characters; `cut` says there is more |
 
 ### Performance numbers, `AGENT_PERFORMANCE_READ` (1 tool)
 
@@ -116,9 +116,9 @@ Taking it back works at each level and takes effect on the app's next call: an o
 | `views.list` | `projects:read` | Reads. A project's saved views: the shared ones and your own private ones, with kind, grouping, sorting, filters and a link | Needs `projectId` |
 | `comments.list` | `tasks:read` | Reads. A task's comments, newest first | Needs `taskId` |
 | `pages.search` | `docs:read` | Reads. Docs you can open, by title | `query`, `projectId`, `limit` |
-| `page.get` | `docs:read` | Reads. One doc with its full text | Text up to 40000 characters |
+| `page.get` | `docs:read` | Reads. One doc with its full text as Markdown | Text up to 40000 characters; `cut` says there is more |
 | `page.versions.list` | `docs:read` | Reads. A doc's saved versions, newest first, with who saved each and when. A version kept while the doc was private is listed for its author alone | Needs `pageId`; `limit` |
-| `page.version.get` | `docs:read` | Reads. One saved version of a doc with its full text. Putting a version back is the person's to do in AlianHub | Needs `pageId`, `versionId`; text up to 40000 characters |
+| `page.version.get` | `docs:read` | Reads. One saved version of a doc with its full text as Markdown. Putting a version back is the person's to do in AlianHub | Needs `pageId`, `versionId`; text up to 40000 characters, `cut` says there is more |
 | `timesheet.read` | `time:read` | Reads. Time entries, yours by default; another person's only where the timesheet screens show them to you | `userId`, `from`, `to`, `projectId`, `limit` |
 | `comment.create` | `tasks:write` | At once. A comment on a task, stored as plain text; with `replyTo`, a reply in the thread of that comment on the same task | Needs `taskId`, `text` |
 | `timelog.create` | `time:write` | At once. A finished time entry of your own. A day in an approved timesheet period is refused | Needs `taskId`, `minutes` |
@@ -152,8 +152,8 @@ These need the `tasks:manage` permission, except `page.create` and `page.update`
 | `comment.update` | `tasks:manage` | At once. Changes a comment an agent wrote for you | A person's comment is refused |
 | `tasks.batch` | `tasks:manage` | At once when every operation names the same task. Waits, as one request, when the operations name more than one task | Up to 50 operations when it names more than one task, 25 on one task; a waiting batch stays inside one project |
 | `task.from_message` | `tasks:manage` | At once. A task made from a chat message or a task comment you can read | Needs `messageId`; a direct message needs `projectId` |
-| `page.create` | `docs:manage` | At once. A doc, marked as an agent's draft until a person approves it | Plain text or simple Markdown |
-| `page.update` | `docs:manage` | At once. A doc's title or text. The old text is kept in the version history | Plain text or simple Markdown |
+| `page.create` | `docs:manage` | At once. A doc, marked as an agent's draft until a person approves it | Plain text or Markdown |
+| `page.update` | `docs:manage` | At once. A doc's title or text. The old text is kept in the version history | Plain text or Markdown |
 
 The grant also gives fuller forms of tools in the first group, which are the same names with more arguments: `tasks.search`, `task.get`, `task.create`, `subtask.create`, `task.comment`, `comment.create` and `task.status.set`.
 
@@ -641,13 +641,13 @@ Undo, by the dashboard's owner: the card is removed. A dashboard the change made
 
 These need `docs:manage`.
 
-`page.create`: a doc in a project, or one for the whole workspace when no project is named. The text is plain text or simple Markdown (headings, lists, paragraphs). The doc is marked as an agent's draft until a person approves it. `taskId` links it to a task, and `parentPageId` makes it a sub-page.
+`page.create`: a doc in a project, or one for the whole workspace when no project is named. The text is plain text or Markdown: headings, lists, checklists, tables, quotes, code, links, bold and italic. The doc is marked as an agent's draft until a person approves it. `taskId` links it to a task, and `parentPageId` makes it a sub-page.
 
 ```json
 { "name": "page.create", "arguments": { "title": "Release notes 14.36", "text": "# What changed\n\n- Faster lists\n- A new importer", "projectId": "<project id>" } }
 ```
 
-`page.update`: a doc's title, its text, or both. The text replaces the body. What it replaces is kept in the doc's version history first, under the person behind the token, so a person can always restore it.
+`page.update`: a doc's title, its text, or both. The text replaces the body. A doc's text shows each picture as a line such as `[Image: Chart]`, and a second picture with the same caption as `[Image: Chart (2)]`. Send that line back unchanged, on a line of its own, and the picture stays, there or wherever the line was moved to. `picturesLeftOut` in the answer lists the pictures whose line was not sent back; they are no longer in the doc. What the text replaces is kept in the doc's version history first, under the person behind the token, so a person can always restore it.
 
 ```json
 { "name": "page.update", "arguments": { "pageId": "<page id>", "text": "# What changed\n\n- Faster lists" } }

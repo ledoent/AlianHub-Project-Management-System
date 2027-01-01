@@ -133,6 +133,26 @@ describe('a doc that is edited', () => {
         expect(storedPage().rawText).toBe('Ask @Max today spec');
     });
 
+    it('writes a body sent as blocks alone into the html and the search text', async () => {
+        expect(await call(pages.updatePage, AUTHOR, { body: { contentBlocks: [para('a', 'Two <b>now</b>')] } })).toMatchObject({ status: true });
+        expect(storedPage()).toMatchObject({ content: { html: '<p>Two <b>now</b></p>' }, rawText: 'Two now' });
+    });
+
+    it('empties the html and the search text when the blocks are emptied', async () => {
+        await call(pages.updatePage, AUTHOR, { body: { contentBlocks: [] } });
+        expect(storedPage()).toMatchObject({ content: { html: '', blocks: { blocks: [] } }, rawText: '' });
+    });
+
+    it('leaves the blocks alone when html is sent alone', async () => {
+        await call(pages.updatePage, AUTHOR, { body: { contentHtml: '<p>Two</p>' } });
+        expect(storedPage()).toMatchObject({ content: { html: '<p>Two</p>', blocks: { blocks: [para('a', 'One')] } }, rawText: 'Two' });
+    });
+
+    it('keeps the body when only the title is sent', async () => {
+        await call(pages.updatePage, AUTHOR, { body: { title: 'Renamed' } });
+        expect(storedPage()).toMatchObject({ title: 'Renamed', content: { html: '<p>One</p>' }, rawText: 'One' });
+    });
+
     it('stores a body the editor made as it was sent', async () => {
         await call(pages.updatePage, AUTHOR, { body: draft(EDITOR_MADE) });
         expect(JSON.stringify(storedPage().content.blocks.blocks)).toBe(JSON.stringify(EDITOR_MADE));
@@ -197,6 +217,23 @@ describe('a doc an agent or an outside client writes', () => {
         await pageRequests.executors['page.update']({ companyId: C, actor, params: { pageId: PAGE, text: TEXT } });
         expect(storedPage().content.blocks.blocks).toEqual(WRITTEN);
         expect(storedPage().content.html).toMatch(/^<h1>Plan<\/h1><p>Ship &lt;b/);
+    });
+
+    it('keeps the pictures whose lines the new text holds, and says which it left out', async () => {
+        const chart = { id: 'pic1', type: 'image', data: { key: `Pages/${PAGE}/chart.png`, url: '', caption: 'Chart' } };
+        const photo = { id: 'pic2', type: 'image', data: { key: `Pages/${PAGE}/photo.png`, url: '', caption: '' } };
+        storedPage().content = { html: '', blocks: { time: 1, blocks: [para('a', 'One'), chart, photo], version: '2.30.7' } };
+        const { result } = await pageRequests.executors['page.update']({ companyId: C, actor, params: { pageId: PAGE, text: 'Two\n\n[Image: Chart]' } });
+        expect(result).toEqual({ pageId: PAGE, title: 'Launch plan', picturesLeftOut: ['[Image]'] });
+        expect(storedPage().content.blocks.blocks).toEqual([{ type: 'paragraph', data: { text: 'Two' } }, chart]);
+        expect(storedPage().content.html).toBe(`<p>Two</p><figure class="doc-image" data-image-key="Pages/${PAGE}/chart.png"><figcaption>Chart</figcaption></figure>`);
+    });
+
+    it('keeps the pictures of a doc that is stored as html alone', async () => {
+        const figure = `<figure class="doc-image" data-image-key="Pages/${PAGE}/chart.png"><figcaption>Chart</figcaption></figure>`;
+        storedPage().content = { html: `<p>One</p>\n${figure}` };
+        await pageRequests.executors['page.update']({ companyId: C, actor, params: { pageId: PAGE, text: '[Image: Chart]\n\nTwo' } });
+        expect(storedPage().content.html).toBe(`${figure}<p>Two</p>`);
     });
 });
 
