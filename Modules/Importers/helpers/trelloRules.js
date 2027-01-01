@@ -60,7 +60,7 @@ const parseTrelloBoard = ({ board, statusNames, leaderId }) => {
         if (!cardId || !text) return;
         const author = (action.memberCreator && (action.memberCreator.fullName || action.memberCreator.username)) || '';
         (commentsByCard[cardId] = commentsByCard[cardId] || [])
-            .push({ text: text.slice(0, 10000), author: String(author), date: action.date || null });
+            .push({ text, author: String(author), date: action.date || null });
     });
 
     // member id → email (usually absent in JSON exports → best-effort assignee mapping)
@@ -96,7 +96,7 @@ const parseTrelloBoard = ({ board, statusNames, leaderId }) => {
             Task_Leader: leaderId,
             AssigneeUserId: [],
             DueDate: due && !Number.isNaN(due.getTime()) ? due.toISOString() : null,
-            rawDescription: String(card.desc || '').slice(0, 10000),
+            rawDescription: String(card.desc || ''),
             ParentTaskId: '',
             // Rich card data, enriched onto the task after creation (S3-01).
             checklists: checklistsByCard[cardId] || [],

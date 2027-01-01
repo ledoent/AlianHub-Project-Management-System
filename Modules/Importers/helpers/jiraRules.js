@@ -92,7 +92,7 @@ const transformJiraRows = ({ rows, statusNames, leaderId }) => {
             Task_Leader: leaderId,
             AssigneeUserId: [],
             DueDate: due && !Number.isNaN(due.getTime()) ? due.toISOString() : null,
-            rawDescription: fieldOf(row, ['description']).slice(0, 10000),
+            rawDescription: fieldOf(row, ['description']),
             ParentTaskId: '',
         });
     });

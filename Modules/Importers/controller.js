@@ -13,6 +13,7 @@ const { validateMondayInput, parseMondayExport } = require('./helpers/mondayRule
 const { validateClickUpInput, validateClickUpRows, transformClickUpRows, previewClickUpRows, clickUpStatuses, resolveStatuses, DEFAULT_LIST } = require('./helpers/clickupRules');
 const { STATUS_FALLBACK_TYPE, appendStatuses, applyImportTags } = require('./helpers/projectDetails');
 const { adjustedReport, adjustedSentences } = require('./helpers/importTree');
+const { cutLongText } = require('./helpers/importedText');
 const { mapStatusName } = require('./helpers/jiraRules');
 const { planClickUpImport, prepareClickUpDetails, previewClickUpPlan } = require('./helpers/clickupImport');
 const { saveImportedComments } = require('./helpers/importComments');
@@ -220,7 +221,7 @@ const enrichImportTasks = async (companyId, projectId, tasks) => {
         if (Array.isArray(task.labels) && task.labels.length) {
             const names = task.labels.map((l) => l && l.name).filter(Boolean);
             if (names.length) {
-                task.rawDescription = `${task.rawDescription || ''}${task.rawDescription ? '\n\n' : ''}Labels: ${names.join(', ')}`.slice(0, 10000);
+                task.rawDescription = `${task.rawDescription || ''}${task.rawDescription ? '\n\n' : ''}Labels: ${names.join(', ')}`;
             }
         }
     });
@@ -268,6 +269,7 @@ const finishImport = async (companyId, { source, project, sprint, actor, statusA
     // S3-01: fold Trello rich data (checklists, attachments, members, labels)
     // onto each task before creation; comments are added after (they need ids).
     const { unmatchedEmails } = await enrichImportTasks(companyId, project._id, tasks);
+    const textCut = cutLongText([...tasks, ...updates]);
     await applyImportTags(companyId, project, [...tasks, ...updates], { create: addsTags });
     const tasksWithSprint = tasks.map((task) => ({ ...task, sprintId, sprintArray: sprint }));
 
@@ -299,7 +301,7 @@ const finishImport = async (companyId, { source, project, sprint, actor, statusA
             data: [{ _id: job._id }, { $set: { status: 'done', processed: tasks.length + updates.length, created: createdCount, ...(updates.length ? { updated: updatedCount } : {}) } }],
         }, 'updateOne');
         const detail = report ? { skippedRows: report.skippedRows, unmatchedAssignees: [...unmatchedEmails, ...report.unnamedAssignees] } : {};
-        const adjusted = adjustedReport(result?.adjusted);
+        const adjusted = adjustedReport([...(result?.adjusted || []), ...textCut]);
         const statusText = [`Imported ${createdCount} tasks from ${source} (${skipped} skipped).`, ...adjustedSentences(adjusted), ...(updatedCount ? [`${updatedCount} task(s) that were already here were updated.`] : [])].join(' ');
         return { status: true, statusText, data: { jobId: job._id, projectId: String(project._id), created: createdCount, skipped, ...detail, ...(adjusted ? { adjusted } : {}), ...(droppedFieldValues ? { droppedFieldValues } : {}), ...(summary ? { summary } : {}) } };
     } catch (creationError) {

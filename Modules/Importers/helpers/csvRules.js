@@ -205,7 +205,7 @@ const transformCsvRows = ({ rows, mapping = {}, statusNames, leaderId, users = [
             Task_Leader: leaderId,
             AssigneeUserId: assigneeId ? [assigneeId] : [],
             DueDate: due ? due.toISOString() : null,
-            rawDescription: valueFor(row, mapping, 'description', candidatesOf('description')).slice(0, 10000),
+            rawDescription: valueFor(row, mapping, 'description', candidatesOf('description')),
             ParentTaskId: parentId,
         };
         if (start) task.startDate = start.toISOString();

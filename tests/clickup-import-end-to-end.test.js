@@ -192,7 +192,7 @@ describe('the sample export imported by an owner into one list of an existing pr
         expect(parentOf('Reproduce on iOS 18')).toBe('Login fails on Safari');
         expect(parentOf('Write the regression test')).toBe('Reproduce on iOS 18');
 
-        expect(out.lists[0].data.adjusted).toEqual({ tooDeep: 1, parentMissing: 0, cycle: 0, rows: [{ name: 'Export the SVG', reason: 'TOO_DEEP' }] });
+        expect(out.lists[0].data.adjusted).toEqual({ tooDeep: 1, parentMissing: 0, cycle: 0, textCut: 0, rows: [{ name: 'Export the SVG', reason: 'TOO_DEEP' }] });
         expect(out.lists[1].data.adjusted).toMatchObject({ parentMissing: 2, rows: [{ name: 'Old ticket from the archive' }, { name: 'Fix the hero image alt text' }] });
         expect(parentOf('Old ticket from the archive')).toBe('');
         expect(parentOf('Fix the hero image alt text')).toBe('');

@@ -1,12 +1,13 @@
 const REASONS = [
     { reason: "TOO_DEEP", count: "tooDeep", key: "too_deep" },
     { reason: "PARENT_MISSING", count: "parentMissing", key: "parent_missing" },
-    { reason: "CYCLE", count: "cycle", key: "cycle" }
+    { reason: "CYCLE", count: "cycle", key: "cycle" },
+    { reason: "TEXT_CUT", count: "textCut", key: "text_cut" }
 ];
 
-/* An import can run as several requests; each answers what the server had to re-hang. */
+/* An import can run as several requests; each answers what the server had to re-hang or cut. */
 export function adjustedTotals(results) {
-    const totals = { tooDeep: 0, parentMissing: 0, cycle: 0, rows: [] };
+    const totals = { tooDeep: 0, parentMissing: 0, cycle: 0, textCut: 0, rows: [] };
     (results || []).forEach((result) => {
         const adjusted = result?.adjusted;
         if (!adjusted) return;

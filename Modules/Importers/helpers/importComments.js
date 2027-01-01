@@ -4,7 +4,7 @@ const { SCHEMA_TYPE } = require('../../../Config/schemaType');
 const { MongoDbCrudOpration } = require('../../../utils/mongo-handler/mongoQueries');
 const { escapeCommentText } = require('../../Comments/helpers/plainText');
 
-const MAX_COMMENT_LENGTH = 10000;
+const MAX_AUTHOR_LENGTH = 200;
 const MAX_KEY_LENGTH = 400;
 
 const oid = (id) => new mongoose.Types.ObjectId(String(id));
@@ -42,10 +42,10 @@ const threadOf = (project, task) => ({
  * led by the author's name as the file gives it. */
 const commentOf = (comment, { authorIdByEmail, actorId }) => {
     const authorId = authorIdByEmail.get(comment.email);
-    const text = authorId || !comment.author ? comment.text : `${comment.author}: ${comment.text}`;
+    const text = authorId || !comment.author ? comment.text : `${String(comment.author).slice(0, MAX_AUTHOR_LENGTH)}: ${comment.text}`;
     const at = instantOf(comment.at || comment.date);
     return {
-        message: escapeCommentText(String(text).slice(0, MAX_COMMENT_LENGTH)),
+        message: escapeCommentText(String(text)),
         userId: authorId || actorId,
         type: 'text',
         ...(at ? { createdAt: at } : {}),

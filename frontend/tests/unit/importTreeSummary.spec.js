@@ -8,20 +8,24 @@ describe('what an import says about the subtask tree', () => {
         expect(adjustedTotals([
             { adjusted: { tooDeep: 2, parentMissing: 0, cycle: 0, rows: [{ name: 'A', reason: 'TOO_DEEP' }, { name: 'B', reason: 'TOO_DEEP' }] } },
             { created: 4 },
+            { adjusted: { tooDeep: 0, parentMissing: 0, cycle: 0, textCut: 1, rows: [{ name: 'G', reason: 'TEXT_CUT' }] } },
             { adjusted: { tooDeep: 1, parentMissing: 1, cycle: 2, rows: [{ name: 'C', reason: 'TOO_DEEP' }, { name: 'D', reason: 'PARENT_MISSING' }, { name: 'E', reason: 'CYCLE' }, { name: 'F', reason: 'CYCLE' }] } }
         ])).toEqual({
             tooDeep: 3,
             parentMissing: 1,
             cycle: 2,
+            textCut: 1,
             rows: [
                 { name: 'A', reason: 'TOO_DEEP' }, { name: 'B', reason: 'TOO_DEEP' }, { name: 'C', reason: 'TOO_DEEP' },
-                { name: 'D', reason: 'PARENT_MISSING' }, { name: 'E', reason: 'CYCLE' }, { name: 'F', reason: 'CYCLE' }
+                { name: 'D', reason: 'PARENT_MISSING' }, { name: 'E', reason: 'CYCLE' }, { name: 'F', reason: 'CYCLE' },
+                { name: 'G', reason: 'TEXT_CUT' }
             ]
         });
     });
 
     it('writes one line per reason that happened, with the rows it names', () => {
         const totals = adjustedTotals([{ adjusted: { tooDeep: 3, parentMissing: 0, cycle: 1, rows: [{ name: 'A', reason: 'TOO_DEEP' }, { name: 'L', reason: 'CYCLE' }] } }]);
+        expect(adjustedLines(adjustedTotals([{ adjusted: { textCut: 1, rows: [{ name: 'G', reason: 'TEXT_CUT' }] } }]), t, 'Import.adjusted')).toEqual([{ reason: 'TEXT_CUT', text: 'Import.adjusted_text_cut:1', names: 'G' }]);
         expect(adjustedLines(totals, t, 'Import.adjusted')).toEqual([
             { reason: 'TOO_DEEP', text: 'Import.adjusted_too_deep:3', names: 'A' },
             { reason: 'CYCLE', text: 'Import.adjusted_cycle:1', names: 'L' }

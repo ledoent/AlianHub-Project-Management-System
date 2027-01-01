@@ -110,7 +110,7 @@ const parseAsanaExport = ({ asana, statusNames, leaderId }) => {
             Task_Leader: leaderId,
             AssigneeUserId: [],
             DueDate: due && !Number.isNaN(due.getTime()) ? due.toISOString() : null,
-            rawDescription: String(task.notes || '').slice(0, 10000),
+            rawDescription: String(task.notes || ''),
             ParentTaskId: '',
             // Resolved to an assignee by enrichImportTasks (same path as Trello).
             memberEmails: assigneeEmail ? [assigneeEmail] : [],

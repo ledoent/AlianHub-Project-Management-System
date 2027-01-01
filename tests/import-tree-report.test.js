@@ -55,15 +55,18 @@ describe('what the create path re-hung, as the person is told', () => {
             { _id: 'b', TaskName: 'Orphan', reason: 'PARENT_MISSING' },
             { _id: 'c', TaskName: 'Loop', reason: 'CYCLE' },
             { _id: 'd', TaskName: 'Loop back', reason: 'CYCLE' },
+            { TaskName: 'Long', reason: 'TEXT_CUT' },
         ])).toEqual({
             tooDeep: 1,
             parentMissing: 1,
             cycle: 2,
+            textCut: 1,
             rows: [
                 { name: 'Too deep', reason: 'TOO_DEEP' },
                 { name: 'Orphan', reason: 'PARENT_MISSING' },
                 { name: 'Loop', reason: 'CYCLE' },
                 { name: 'Loop back', reason: 'CYCLE' },
+                { name: 'Long', reason: 'TEXT_CUT' },
             ],
         });
     });
@@ -87,6 +90,7 @@ describe('what the create path re-hung, as the person is told', () => {
             '1 row named a parent that is not in the file and was imported as a task.',
             '2 rows named parents that loop and were imported as tasks.',
         ]);
+        expect(adjustedSentences({ textCut: 2 })).toEqual(['2 tasks had a description or comment that was too long and was cut.']);
         expect(adjustedSentences({ tooDeep: 1, parentMissing: 0, cycle: 0 })).toEqual([
             '1 subtask was deeper than three levels and was placed under its nearest parent.',
         ]);
@@ -111,6 +115,7 @@ describe('a CSV import reports the rows it could not place where the file said',
             tooDeep: 1,
             parentMissing: 1,
             cycle: 0,
+            textCut: 0,
             rows: [{ name: 'Too deep', reason: 'TOO_DEEP' }, { name: 'Orphan', reason: 'PARENT_MISSING' }],
         });
         expect(res.body.statusText).toMatch(/1 subtask was deeper than three levels/);

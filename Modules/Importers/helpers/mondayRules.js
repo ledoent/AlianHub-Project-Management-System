@@ -60,7 +60,7 @@ const parseMondayExport = ({ rows, mapping = {}, statusNames, leaderId }) => {
             Task_Leader: leaderId,
             AssigneeUserId: [],
             DueDate: due && !Number.isNaN(due.getTime()) ? due.toISOString() : null,
-            rawDescription: valueFor(row, mapping, 'description', CANDIDATES.description).slice(0, 10000),
+            rawDescription: valueFor(row, mapping, 'description', CANDIDATES.description),
             ParentTaskId: '',
         });
     });
