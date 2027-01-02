@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils';
 import { createStore } from 'vuex';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 
 const { apiRequest, create, openTask, route, perms, ensure } = vi.hoisted(() => ({
     apiRequest: vi.fn(),
@@ -13,7 +13,7 @@ const { apiRequest, create, openTask, route, perms, ensure } = vi.hoisted(() => 
 }));
 
 vi.mock('@/services', () => ({ apiRequest }));
-vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push: vi.fn(() => Promise.resolve()) }) }));
+vi.mock('vue-router', () => ({ useRoute: () => reactive(route), useRouter: () => ({ push: vi.fn(() => Promise.resolve()) }) }));
 vi.mock('@/utils/TaskOperations', () => ({ default: { create } }));
 vi.mock('@/components/organisms/TaskDetailOverlay/useTaskOverlay', () => ({ openTask }));
 vi.mock('@/components/molecules/Home/usePersonalList', () => ({ usePersonalList: () => ({ ensure }) }));
@@ -485,6 +485,18 @@ describe('the place filled in for the person', () => {
         const wrapper = await mountDialog();
         await open(wrapper, { name: 'Call supplier' });
         expect(title(wrapper).element.value).toBe('Call supplier');
+    });
+
+    it('steps aside when the page behind it changes, and keeps what was typed', async () => {
+        const wrapper = await mountDialog();
+        await open(wrapper);
+        await title(wrapper).setValue('Half typed');
+        reactive(route).path = '/company-1/inbox';
+        await nextTick();
+        expect(quickCreate.open).toBe(false);
+        await open(wrapper);
+        expect(title(wrapper).element.value).toBe('Half typed');
+        delete reactive(route).path;
     });
 });
 

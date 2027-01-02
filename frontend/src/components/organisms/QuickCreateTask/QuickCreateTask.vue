@@ -452,6 +452,8 @@ function dismiss() {
     closeQuickCreate();
 }
 
+watch(() => route?.path, () => { if (quickCreate.open) dismiss(); });
+
 function showCreated(task) {
     created.value = task;
     clearTimeout(doneTimer);

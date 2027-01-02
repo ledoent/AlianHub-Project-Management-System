@@ -10,3 +10,10 @@ export function taskUrl(router, { companyId, project, task }) {
         return "";
     }
 }
+
+/* Closing the phone's share sheet without choosing rejects the promise too. */
+export function shareTask(task, url) {
+    return navigator.share({ title: task.TaskName, url }).catch((error) => {
+        if (error?.name !== "AbortError") console.error("ERROR sharing a task: ", error);
+    });
+}

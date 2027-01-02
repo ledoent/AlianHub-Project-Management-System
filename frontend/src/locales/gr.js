@@ -2129,6 +2129,7 @@ export default {
         "hint_cancel": "cancel"
     },
     "Shell": {
+        "close_sidebar": "Close menu",
         "source_code": "Source code",
         "home": "Home",
         "planner": "Planner",
@@ -4670,6 +4671,7 @@ export default {
         "menu_rename": "Rename",
         "menu_subtask": "Add subtask",
         "menu_copy_link": "Copy link",
+        "menu_share": "Share…",
         "menu_copy_key": "Copy task ID",
         "menu_new_tab": "Open in new tab",
         "menu_open": "Open task",

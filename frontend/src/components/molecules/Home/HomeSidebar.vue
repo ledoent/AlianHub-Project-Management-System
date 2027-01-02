@@ -1,5 +1,5 @@
 <template>
-    <ContextSidebar :open="homeState.sidebarOpen" :label="$t('Shell.home')" @close="homeState.sidebarOpen = false">
+    <ContextSidebar :open="homeState.sidebarOpen" :label="$t('Shell.home')" @close="closeMenu">
         <button type="button" class="hs-search" :aria-keyshortcuts="ariaKeyShortcuts('palette')" @click="openPalette">
             <ShellIcon name="search" :size="14" />
             <span>{{ $t('Shell.search') }}</span>
@@ -7,29 +7,29 @@
         </button>
 
         <nav class="hs-group" :aria-label="$t('Inbox.title')">
-            <router-link class="hs-item" :class="{ 'is-active': route.name === 'inbox' && !route.query.tab }" :to="to('inbox')">
+            <router-link class="hs-item" :class="{ 'is-active': route.name === 'inbox' && !route.query.tab }" :to="to('inbox')" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.inbox') }}</span>
                 <span v-if="counts.all" class="hs-item__badge">{{ counts.all }}</span>
             </router-link>
-            <router-link class="hs-item" :to="to('inbox', { tab: 'primary' })">
+            <router-link class="hs-item" :to="to('inbox', { tab: 'primary' })" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.replies_mentions') }}</span>
                 <span v-if="counts.mentions" class="hs-item__count">{{ counts.mentions }}</span>
             </router-link>
-            <router-link v-if="router.hasRoute('chats')" class="hs-item" :to="to('chats')">
+            <router-link v-if="router.hasRoute('chats')" class="hs-item" :to="to('chats')" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.chat_activity') }}</span>
             </router-link>
         </nav>
 
         <nav class="hs-group" :aria-label="$t('Home.my_tasks')">
             <div class="hs-label">{{ $t('Home.my_tasks') }}</div>
-            <router-link class="hs-item" :class="{ 'is-active': route.name === 'Home' && route.query.filter === 'assigned' }" :to="to('Home', { filter: 'assigned' })">
+            <router-link class="hs-item" :class="{ 'is-active': route.name === 'Home' && route.query.filter === 'assigned' }" :to="to('Home', { filter: 'assigned' })" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.assigned_to_me') }}</span>
                 <span class="hs-item__count">{{ assignedCount }}</span>
             </router-link>
-            <router-link class="hs-item" :class="{ 'is-active': route.name === 'Home' && !route.query.filter }" :to="to('Home')">
+            <router-link class="hs-item" :class="{ 'is-active': route.name === 'Home' && !route.query.filter }" :to="to('Home')" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.today_overdue') }}</span>
             </router-link>
-            <router-link class="hs-item" :class="{ 'is-active': route.name === 'PersonalList' }" :to="to('PersonalList')">
+            <router-link class="hs-item" :class="{ 'is-active': route.name === 'PersonalList' }" :to="to('PersonalList')" @click="closeMenu">
                 <span class="hs-item__text">{{ $t('Home.personal_list') }}</span>
                 <span v-if="!personalProject" class="hs-item__tag">{{ $t('Home.new_tag') }}</span>
                 <span v-else class="hs-item__lock" :title="$t('Home.only_you')"><ShellIcon name="lock" :size="12" /></span>
@@ -70,7 +70,7 @@
 </template>
 
 <script setup>
-import { computed, defineEmits, defineProps, inject, onMounted, onUnmounted, ref } from "vue";
+import { computed, defineEmits, defineProps, inject, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import ContextSidebar from "@/components/organisms/Shell/ContextSidebar.vue";
@@ -107,6 +107,9 @@ const projects = computed(() => (getters["projectData/projects"]?.data || []).fi
 const personalProject = computed(() => getters["projectData/personalProject"]);
 const canCreate = computed(() => checkPermission("project.project_create") === true);
 const hidden = computed(() => shellState.nav.hidden || []);
+
+const closeMenu = () => { homeState.sidebarOpen = false; };
+watch(() => route.fullPath, closeMenu);
 
 const to = (name, query) => ({ name, params: { cid: companyId.value }, query });
 function toggleSection(key) {

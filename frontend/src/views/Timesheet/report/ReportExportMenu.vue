@@ -14,7 +14,7 @@
             {{ busy ? $t('Time.exporting') : $t('Time.export') }}
             <ShellIcon name="chevronDown" :size="12" aria-hidden="true" />
         </button>
-        <div v-if="open" class="ah-pop rpt__export-pop" role="menu" :aria-label="$t('Reports.export_as')">
+        <div v-if="open" ref="menu" class="ah-pop rpt__export-pop" :class="{ 'is-start': fromStart }" role="menu" :aria-label="$t('Reports.export_as')">
             <button
                 v-for="format in FORMATS"
                 :key="format.key"
@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import ShellIcon from '@/components/organisms/Shell/ShellIcon.vue';
 
 defineOptions({ name: 'ReportExportMenu' });
@@ -62,7 +62,9 @@ defineProps({
 const emit = defineEmits(['export']);
 
 const anchor = ref(null);
+const menu = ref(null);
 const open = ref(false);
+const fromStart = ref(false);
 
 const choose = (format) => {
     open.value = false;
@@ -75,6 +77,12 @@ const listen = (on) => {
     document[on ? 'addEventListener' : 'removeEventListener']('click', onOutside);
     document[on ? 'addEventListener' : 'removeEventListener']('keydown', onEscape);
 };
-watch(open, listen);
+watch(open, async (on) => {
+    listen(on);
+    fromStart.value = false;
+    if (!on) return;
+    await nextTick();
+    fromStart.value = (menu.value?.getBoundingClientRect().left ?? 0) < 0;
+});
 onBeforeUnmount(() => listen(false));
 </script>

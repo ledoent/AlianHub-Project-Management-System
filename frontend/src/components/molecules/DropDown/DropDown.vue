@@ -17,7 +17,7 @@
                         <slot v-if="!mode || ($slots.head && headDismisses)" name="head">
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="drop-down-font-weight-bold text-ellipsis project-list-mobiletitle mw-85">{{title}}</span>
-                                <img :src="closeIcon" alt="close" class="cursor-pointer mobileCloseIcon" @click.stop="buttonClick()">
+                                <img :src="closeIcon" alt="close" class="cursor-pointer mobileCloseIcon dropdown-close-img" @click.stop="buttonClick()">
                             </div>
                         </slot>
                         <div v-else class="d-flex justify-content-between align-items-center">
@@ -25,7 +25,7 @@
                                 <slot name="head"></slot>
                             </div>
                             <span v-else class="drop-down-font-weight-bold text-ellipsis project-list-mobiletitle mw-85">{{title}}</span>
-                            <button type="button" class="dropdown-close-btn" :aria-label="$t('Common.close')" @click.stop="close()">
+                            <button type="button" class="dropdown-close-btn ah-hit" :aria-label="$t('Common.close')" @click.stop="close()">
                                 <img :src="closeIcon" alt="" class="cursor-pointer mobileCloseIcon">
                             </button>
                         </div>

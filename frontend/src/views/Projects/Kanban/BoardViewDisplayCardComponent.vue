@@ -252,7 +252,7 @@
     import TaskHomeMark from '@/views/Projects/components/TaskHomeMark.vue';
     import TaskFlagMark from '@/views/Projects/components/TaskFlagMark.vue';
     import { openFlagDialog, requestUnflag } from '@/views/Projects/composables/taskFlagState';
-    import { taskUrl } from '@/views/Projects/composables/taskLink';
+    import { shareTask, taskUrl } from '@/views/Projects/composables/taskLink';
     import { openTemplateDialog } from '@/components/molecules/TaskTemplates/taskTemplates';
     import CalenderCompo from '@/components/atom/CalenderCompo/CalenderCompo.vue';
     import { dueLabel } from '@/components/molecules/Home/homeFormat';
@@ -624,6 +624,7 @@
                 subtaskTree?.expand(element.value, props.itemData);
             },
             "copy-link": copyTaskLink,
+            share: () => shareTask(element.value, taskHref.value),
             "copy-key": copyTaskKey,
             "new-tab": openInNewTab,
             open: () => toggleTaskDetail(element.value),

@@ -175,6 +175,7 @@
     align-items: center;
     justify-content: center;
 }
+.dropdown-close-img { box-sizing: content-box; padding: 15px; margin: -15px; }
 .dropdown-sheet-head {
     flex: 1;
     min-width: 0;

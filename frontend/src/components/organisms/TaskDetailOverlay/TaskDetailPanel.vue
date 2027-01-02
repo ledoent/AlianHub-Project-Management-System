@@ -2,7 +2,7 @@
     <div class="ah-detail__panel-inner" :class="{ 'is-expanded': expanded, 'is-mobile': isMobile }" @keydown.capture="onKeydownCapture">
         <header class="ah-detail__head">
             <template v-if="isMobile">
-                <button type="button" class="ah-detail__icon-btn" :aria-label="$t('TaskPanel.close')" @click="$emit('close')">
+                <button type="button" class="ah-detail__icon-btn ah-hit" :aria-label="$t('TaskPanel.close')" @click="$emit('close')">
                     <ShellIcon name="chevron" :size="16" class="ah-detail__back-icon" />
                 </button>
                 <div class="ah-detail__crumb ah-detail__crumb--mobile ah-mono">
@@ -282,6 +282,7 @@
 
             <aside
                 v-if="task._id && (!isMobile || sheetOpen)"
+                ref="propsPanel"
                 class="ah-detail__props ah-scroll"
                 :class="{ 'ah-detail__sheet': isMobile }"
                 :aria-label="$t('TaskPanel.properties')"
@@ -289,7 +290,7 @@
                 <div v-if="isMobile" class="ah-detail__sheet-head">
                     <span class="ah-detail__sheet-grip" aria-hidden="true"></span>
                     <span class="ah-h3">{{ $t('TaskPanel.properties') }}</span>
-                    <button type="button" class="ah-detail__icon-btn" :aria-label="$t('TaskPanel.close')" @click="sheetOpen = false"><ShellIcon name="x" :size="15" /></button>
+                    <button type="button" class="ah-detail__icon-btn ah-hit" :aria-label="$t('TaskPanel.close')" @click="sheetOpen = false"><ShellIcon name="x" :size="15" /></button>
                 </div>
                 <TaskDetailRightSide
                     v-if="projectData._id"
@@ -408,6 +409,7 @@ import TaskAiRow from "./TaskAiRow.vue";
 import TaskTrackerHandoff from "./TaskTrackerHandoff.vue";
 import { showUndoToast } from "@/composable/useUndoToast";
 import { useEscapeLayer } from "@/composable/useEscapeLayer";
+import { useSwipeClose } from "@/composable/useSwipeClose";
 import TaskSubtaskList from "./TaskSubtaskList.vue";
 import TaskAncestorTrail from "./TaskAncestorTrail.vue";
 import TaskTimerChip from "./TaskTimerChip.vue";
@@ -487,6 +489,8 @@ const commentTotal = ref(0);
 const tagChipArray = ref([]);
 const tagIds = ref({});
 const sheetOpen = ref(false);
+const propsPanel = ref(null);
+useSwipeClose(propsPanel, { direction: "down", close: () => { sheetOpen.value = false; }, enabled: () => isMobile.value });
 useEscapeLayer(sheetOpen, () => { sheetOpen.value = false; });
 const trackerRef = ref(null);
 const showDocs = ref(false);

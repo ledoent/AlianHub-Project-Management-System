@@ -106,11 +106,15 @@
 .ah-unread-badge--inline { position: static; margin-left: auto; }
 .ah-sheet__backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 60; display: flex; align-items: flex-end; }
 .ah-sheet {
-    width: 100%; max-height: 82dvh; overflow: auto; background: var(--surface); color: var(--ink);
+    width: 100%; max-height: 82dvh; overflow: auto; overscroll-behavior: none; background: var(--surface); color: var(--ink);
     border-radius: 16px 16px 0 0; padding: 8px 10px calc(14px + env(safe-area-inset-bottom));
 }
 .ah-sheet__grab { width: 36px; height: 4px; border-radius: 4px; background: var(--border); margin: 2px auto 10px; }
 .ah-sheet__me { display: flex; gap: 10px; align-items: center; padding: 6px 8px 10px; }
+.ah-sheet__settings {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; margin-left: auto; padding: 0 12px;
+    border: 1px solid var(--hairline); border-radius: 10px; background: var(--surface-2); color: var(--ink); text-decoration: none; font: 500 13px/1 var(--font-ui);
+}
 .ah-sheet__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 4px 4px 10px; }
 .ah-sheet__cell {
     display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px;

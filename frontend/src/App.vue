@@ -75,6 +75,7 @@ import MaintenanceCard from "@/views/Settings/Instance/MaintenanceCard.vue"
 import { maintenanceOn } from "@/composable/maintenanceState"
 import GlobalRail from '@/components/organisms/Shell/GlobalRail.vue'
 import MobileTabBar from '@/components/organisms/Shell/MobileTabBar.vue'
+import { installMenuDismissTap } from '@/components/organisms/Shell/menuDismissTap'
 import ShellPanels from '@/components/organisms/Shell/ShellPanels.vue'
 import ChatAlerts from '@/components/organisms/Shell/ChatAlerts.vue'
 import CommunityNudge from '@/components/organisms/Shell/CommunityNudge.vue'
@@ -698,6 +699,7 @@ const handleSocketsConnection = async () => {
     }
 }
 
+onMounted(installMenuDismissTap);
 onMounted(() => {
     localStorage.removeItem('ForgotEmail');
     if(getters['brandSettingTab/brandSettings'] && !(getters['brandSettingTab/brandSettings']).length){
