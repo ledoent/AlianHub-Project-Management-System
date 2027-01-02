@@ -18,6 +18,16 @@ describe('the update channel', () => {
         expect(build.publish).toEqual({ provider: 'generic', url: feedUrlFor('0.1.0') });
     });
 
+    it('has what a Mac needs: a zip to update from, the app\'s own name and its menu bar icon', () => {
+        const build = yaml.load(fs.readFileSync(path.join(__dirname, '..', 'agents-app', 'electron-builder.yml'), 'utf8'));
+        expect(build.mac.target).toEqual([{ target: 'dmg', arch: 'universal' }, { target: 'zip', arch: 'universal' }]);
+        expect(build.mac.executableName).toBe(build.productName);
+        [build.mac.entitlements, 'resources/trayTemplate.png', 'resources/trayTemplate@2x.png'].forEach((file) => {
+            expect(fs.existsSync(path.join(__dirname, '..', 'agents-app', file))).toBe(true);
+        });
+        expect(build.files).toEqual(expect.arrayContaining(['resources/trayTemplate.png', 'resources/trayTemplate@2x.png']));
+    });
+
     it('checks every four hours', () => {
         expect(UPDATE_CHECK_INTERVAL_MS).toBe(4 * 60 * 60 * 1000);
     });

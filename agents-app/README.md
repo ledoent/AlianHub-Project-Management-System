@@ -1,6 +1,6 @@
-# AlianHub Agents (Windows app)
+# AlianHub Agents (Windows and Mac app)
 
-Plain Electron: a CommonJS main process (`main/`), a window in plain HTML, CSS and JavaScript (`renderer/`), and every word on screen in `locales/en.json`. The spec is `docs/agents-app/PRD.md`, the screens are in `docs/agents-app/SCREENS.md`, and what a server needs is in `docs/agents-app/SETUP.md`.
+Plain Electron: a CommonJS main process (`main/`), a window in plain HTML, CSS and JavaScript (`renderer/`), and every word on screen in `locales/en.json`, with the few that differ on a Mac in `locales/en.mac.json`. The spec is `docs/agents-app/PRD.md`, the screens are in `docs/agents-app/SCREENS.md`, and what a server needs is in `docs/agents-app/SETUP.md`.
 
 ## Run it against a local AlianHub
 
@@ -8,9 +8,17 @@ Plain Electron: a CommonJS main process (`main/`), a window in plain HTML, CSS a
 2. In this folder: `npm install`, then `npm start`.
 3. Type `localhost:4000` and press **Sign in**. Your web browser opens the workspace's sign-in page; press **Continue** there. Windows hands the `alianhub-agents://` link back to the app, which adds this PC to AlianHub and sends a sign of life every 30 seconds.
 
+On a Mac the link reaches only a built app, so `npm start` shows the screens but can't finish the sign-in. Build the app as a folder instead and open it from there:
+
+```bash
+npx electron-builder --mac dir --publish never -c.mac.identity=- -c.mac.notarize=false
+```
+
 `http://` is accepted only for an AlianHub on this computer (`localhost`, `127.0.0.1`); any other address needs `https://`.
 
 A development run keeps its data in `%APPDATA%\AlianHub Agents (development)`; the installed app uses `%APPDATA%\AlianHub Agents`. In that folder, `settings.json` holds the address, the switches and this PC's install id; `session.bin` holds the refresh token encrypted by Windows for the signed-in user (it is not written at all when Windows can't encrypt it); `logs\main.log` never holds a token. The access token lives in memory only. Start with Windows only takes effect in the installed app.
+
+On a Mac the same files are in `~/Library/Application Support/AlianHub Agents`, and the keychain encrypts `session.bin`. The app adds itself to the login items once, when it is in the Applications folder.
 
 ## Build the installer
 
@@ -19,6 +27,8 @@ npm run dist -- --publish never
 ```
 
 This writes `dist/AlianHub-Agents-Setup-<version>.exe`, a one-click installer for the current user that needs no administrator rights, plus `latest.yml` for the update feed. Without a certificate the build is unsigned, and the app shows that under **This computer**. An installed app only accepts updates signed by the publisher named in `electron-builder.yml`.
+
+On a Mac, `npm run dist:mac -- --publish never` writes `dist/AlianHub-Agents-<version>-universal.dmg` for Intel and Apple chips, a `.zip` of the same app for updates, and `latest-mac.yml`. It signs with a Developer ID certificate from your keychain; `-c.mac.identity="<name>"` picks one. Without a certificate add `-c.mac.identity=- -c.mac.notarize=false`. Such a copy runs, but never updates itself.
 
 Releases are built by `.github/workflows/agents-release.yml` on an `agents-v<version>` tag and go to `https://downloads.alianhub.com/agents/<stable|beta>/`.
 

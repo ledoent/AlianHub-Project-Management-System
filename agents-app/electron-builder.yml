@@ -12,6 +12,8 @@ files:
   - locales/**/*
   - resources/logo.png
   - resources/traylogo.png
+  - resources/trayTemplate.png
+  - resources/trayTemplate@2x.png
 # Claude Code runs the folder fence as its own program, which cannot read inside app.asar.
 asarUnpack:
   - main/claude/fence/hook.js
@@ -38,3 +40,22 @@ win:
 nsis:
   oneClick: true
   perMachine: false
+mac:
+  icon: resources/logo.png
+  # A Mac names the app's own file after this, so the name above would show as alianhub-agents in Applications.
+  executableName: AlianHub Agents
+  category: public.app-category.productivity
+  target:
+    - target: dmg
+      arch: universal
+    - target: zip
+      arch: universal
+  artifactName: AlianHub-Agents-${version}-${arch}.${ext}
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  extendInfo:
+    NSDocumentsFolderUsageDescription: Your agents read and save files in the folder you choose for them.
+    # A question stays on screen until it is answered, instead of leaving after a few seconds.
+    NSUserNotificationAlertStyle: alert

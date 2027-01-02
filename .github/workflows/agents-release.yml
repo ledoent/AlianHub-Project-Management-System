@@ -1,15 +1,18 @@
 name: Agents release
 
-# Builds AlianHub Agents (agents-app/) for Windows on an agents-v* tag, signs it when a certificate
-# is configured, and uploads it to the agents update feed:
+# Builds AlianHub Agents (agents-app/) for Windows and macOS on an agents-v* tag, signs it when a
+# certificate is configured, and uploads it to the agents update feed:
 #   agents-v0.2.0          -> https://downloads.alianhub.com/agents/stable/
 #   agents-v0.2.0-beta.1   -> https://downloads.alianhub.com/agents/beta/
 # The tag must equal the version in agents-app/package.json.
 #
-# Secrets, all optional: without WIN_CSC_LINK it builds unsigned and says so. An installed app
-# refuses an unsigned update, so a release meant to reach installed apps needs the certificate.
-#   WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD    Windows code-signing certificate (.pfx, base64) and password
-#   DO_HOST, DO_USER, DO_SSH_KEY          the server behind downloads.alianhub.com (shared with tracker-release.yml)
+# Secrets, all optional and shared with tracker-release.yml: without a system's signing secrets it builds
+# unsigned and says so. An installed app refuses an unsigned update, so a release meant to reach
+# installed apps needs the certificate.
+#   WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD                      Windows code-signing certificate (.pfx, base64) and password
+#   MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD                      Developer ID Application certificate (.p12, base64) and password
+#   APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID    notarisation with notarytool
+#   DO_HOST, DO_USER, DO_SSH_KEY                            the server behind downloads.alianhub.com
 
 on:
   push:
@@ -24,30 +27,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build for Windows
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-        working-directory: agents-app
+  prepare:
+    name: Read the tag
+    runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
       channel: ${{ steps.tag.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: agents-app/package-lock.json
-
       - name: Match the tag to the app version
         id: tag
         run: |
           version="${GITHUB_REF_NAME#agents-v}"
-          package_version="$(node -p "require('./package.json').version")"
+          package_version="$(node -p "require('./agents-app/package.json').version")"
           if [ "$version" != "$package_version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match agents-app/package.json version $package_version."
             exit 1
@@ -59,6 +52,34 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
+  build:
+    name: Build for ${{ matrix.platform }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: macos-latest
+            platform: mac
+    defaults:
+      run:
+        shell: bash
+        working-directory: agents-app
+    env:
+      CHANNEL: ${{ needs.prepare.outputs.channel }}
+      FEED_URL: https://downloads.alianhub.com/agents/${{ needs.prepare.outputs.channel }}/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: agents-app/package-lock.json
+
       - name: Install dependencies
         run: npm ci
 
@@ -66,44 +87,72 @@ jobs:
         id: signing
         env:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          if [ -n "$WIN_CSC_LINK" ]; then signed=true; else signed=false; fi
-          [ "$signed" = true ] || echo "::warning::Building AlianHub Agents unsigned for the ${{ steps.tag.outputs.channel }} channel: no signing secrets. Installed apps will refuse this update."
+          case "${{ matrix.platform }}" in
+            win) [ -n "$WIN_CSC_LINK" ] && signed=true || signed=false ;;
+            mac) [ -n "$MAC_CSC_LINK" ] && [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && signed=true || signed=false ;;
+          esac
+          [ "$signed" = true ] || echo "::warning::Building AlianHub Agents for ${{ matrix.platform }} unsigned for the $CHANNEL channel: no signing secrets. Installed apps will refuse this update."
           echo "signed=$signed" >> "$GITHUB_OUTPUT"
 
       - name: Package for Windows
+        if: matrix.platform == 'win'
         env:
           CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ steps.signing.outputs.signed }}
-          FEED_URL: https://downloads.alianhub.com/agents/${{ steps.tag.outputs.channel }}/
         # electron-builder reads an empty but defined CSC_LINK as a file path, so an unsigned build unsets it.
         run: |
           if [ -z "$CSC_LINK" ]; then unset CSC_LINK; fi
           if [ -z "$CSC_KEY_PASSWORD" ]; then unset CSC_KEY_PASSWORD; fi
           npx electron-builder --win nsis --x64 --publish never -c.publish.url="$FEED_URL"
 
+      - name: Package for macOS
+        if: matrix.platform == 'mac'
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # Without a certificate it gets a signature without a name: an Apple chip starts no app that has none.
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = true ]; then
+            signing=(-c.mac.notarize=true)
+          else
+            unset CSC_LINK CSC_KEY_PASSWORD
+            signing=(-c.mac.identity=- -c.mac.notarize=false)
+          fi
+          npx electron-builder --mac --publish never -c.publish.url="$FEED_URL" "${signing[@]}"
+
       - name: Keep the files on the run
         uses: actions/upload-artifact@v4
         with:
-          name: agents-${{ steps.tag.outputs.version }}-win
+          name: agents-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}
           path: |
             agents-app/dist/*.exe
             agents-app/dist/*.blockmap
+            agents-app/dist/*.dmg
+            agents-app/dist/*.zip
             agents-app/dist/latest*.yml
           if-no-files-found: error
 
-  # Installers first, then latest.yml, so no app reads a manifest naming a file not uploaded yet.
+  # Installers first, then latest*.yml, so no app reads a manifest naming a file not uploaded yet.
+  # A system whose build failed keeps its previous release in the feed.
   publish:
     name: Publish to the update feed
-    needs: build
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       SSH_HOST: ${{ secrets.DO_HOST }}
       SSH_USER: ${{ secrets.DO_USER }}
       SSH_KEY: ${{ secrets.DO_SSH_KEY }}
-      FEED_DIR: /var/www/downloads/agents/${{ needs.build.outputs.channel }}
-      VERSION: ${{ needs.build.outputs.version }}
+      FEED_DIR: /var/www/downloads/agents/${{ needs.prepare.outputs.channel }}
+      VERSION: ${{ needs.prepare.outputs.version }}
       KEEP_VERSIONS: 6
     steps:
       - uses: actions/checkout@v4
@@ -113,7 +162,8 @@ jobs:
       - name: Collect the built files
         uses: actions/download-artifact@v4
         with:
-          name: agents-${{ needs.build.outputs.version }}-win
+          pattern: agents-${{ needs.prepare.outputs.version }}-*
+          merge-multiple: true
           path: feed
 
       - name: Upload and keep the newest ${{ env.KEEP_VERSIONS }} versions
@@ -131,7 +181,7 @@ jobs:
             -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts")
           target="$SSH_USER@$SSH_HOST"
           shopt -s nullglob
-          installers=(*.exe *.blockmap)
+          installers=(*.exe *.blockmap *.dmg *.zip)
           manifests=(latest*.yml)
           if [ ${#manifests[@]} -eq 0 ]; then
             echo "::error::Nothing was built; nothing to publish."
