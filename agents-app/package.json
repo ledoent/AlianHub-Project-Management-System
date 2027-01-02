@@ -10,7 +10,8 @@
   "main": "main/background.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac"
   },
   "devDependencies": {
     "electron": "^45.8.2",

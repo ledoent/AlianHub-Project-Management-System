@@ -1,6 +1,7 @@
 const nodeFs = require('fs');
 const os = require('os');
 const path = require('path').win32;
+const posix = require('path').posix;
 const { execFile } = require('child_process');
 const { systemTool } = require('../helpers/systemTool');
 
@@ -23,12 +24,19 @@ const exeBehindShim = (hit, fs) => {
   return fs.existsSync(exe) ? exe : null;
 };
 
-/* Where Anthropic's own Windows installer puts it. */
-const nativeInstallPath = (home = os.homedir()) => path.join(home, '.local', 'bin', 'claude.exe');
+/* Where Anthropic's own installer puts it. */
+const nativeInstallPath = (home = os.homedir(), platform = 'win32') => (platform === 'win32'
+  ? path.join(home, '.local', 'bin', 'claude.exe')
+  : posix.join(home, '.local', 'bin', 'claude'));
+
+/* A Mac app opened from Finder gets a PATH without any of these folders. */
+const HOMEBREW_PATHS = ['/opt/homebrew/bin/claude', '/usr/local/bin/claude'];
 
 const locate = async ({ platform = process.platform, fs = nodeFs, execFileImpl = execFile, home = os.homedir() } = {}) => {
   if (platform !== 'win32') {
-    const found = await run(execFileImpl, 'which', ['claude']);
+    const known = [nativeInstallPath(home, platform), ...HOMEBREW_PATHS].find((file) => fs.existsSync(file));
+    if (known) return known;
+    const found = await run(execFileImpl, '/usr/bin/which', ['claude']);
     return found.ok && found.stdout.trim() ? found.stdout.trim().split(/\r?\n/)[0] : null;
   }
   const native = nativeInstallPath(home);

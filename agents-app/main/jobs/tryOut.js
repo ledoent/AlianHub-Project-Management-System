@@ -1,6 +1,6 @@
 const nodeFs = require('fs');
 const path = require('path');
-const strings = require('../../locales/en.json');
+const { strings } = require('../helpers/strings');
 const { OUTCOME } = require('../claude/parser');
 
 const SAMPLE_FILE = 'note-from-a-made-up-client.txt';

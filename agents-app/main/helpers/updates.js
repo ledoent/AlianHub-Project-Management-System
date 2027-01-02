@@ -1,3 +1,5 @@
+const path = require('path').posix;
+
 const UPDATE_FEED_BASE = 'https://downloads.alianhub.com/agents';
 const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 
@@ -40,4 +42,8 @@ const signingFromStatus = (status, { packaged = true } = {}) => {
   return String(status || '').trim() === 'Valid' ? 'signed' : 'unsigned';
 };
 
-module.exports = { UPDATE_CHECK_INTERVAL_MS, channelOf, feedUrlFor, createInstallGate, signingFromStatus };
+/* macOS updates only a copy that carries its maker's own Developer ID certificate and hasn't changed since. */
+const DEVELOPER_ID = '=anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists';
+const macSigningCheck = (program) => ({ file: '/usr/bin/codesign', args: ['--verify', '--strict', '-R', DEVELOPER_ID, path.resolve(program, '../../..')] });
+
+module.exports = { UPDATE_CHECK_INTERVAL_MS, channelOf, feedUrlFor, createInstallGate, signingFromStatus, macSigningCheck };

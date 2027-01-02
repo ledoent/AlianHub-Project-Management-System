@@ -53,11 +53,11 @@ describe('quiet hours', () => {
 
 describe('the keys for the ask window', () => {
     it('turns a key press into keys Windows can hold, and refuses keys that need no Ctrl or Alt', () => {
-        expect(preferences.shortcutFromKeys({ code: 'Space', key: ' ', ctrlKey: true, shiftKey: true })).toBe('CommandOrControl+Shift+Space');
-        expect(preferences.shortcutFromKeys({ code: 'KeyK', key: 'k', altKey: true })).toBe('Alt+K');
-        expect(preferences.shortcutFromKeys({ code: 'F9', key: 'F9', ctrlKey: true })).toBe('CommandOrControl+F9');
-        expect(preferences.shortcutFromKeys({ code: 'KeyK', key: 'k', shiftKey: true })).toBeNull();
-        expect(preferences.shortcutFromKeys({ code: 'Enter', key: 'Enter', ctrlKey: true })).toBeNull();
+        expect(preferences.shortcutFromKeys({ code: 'Space', key: ' ', ctrlKey: true, shiftKey: true }, 'win32')).toBe('CommandOrControl+Shift+Space');
+        expect(preferences.shortcutFromKeys({ code: 'KeyK', key: 'k', altKey: true }, 'win32')).toBe('Alt+K');
+        expect(preferences.shortcutFromKeys({ code: 'F9', key: 'F9', ctrlKey: true }, 'win32')).toBe('CommandOrControl+F9');
+        expect(preferences.shortcutFromKeys({ code: 'KeyK', key: 'k', shiftKey: true }, 'win32')).toBeNull();
+        expect(preferences.shortcutFromKeys({ code: 'Enter', key: 'Enter', ctrlKey: true }, 'win32')).toBeNull();
         expect(preferences.validShortcut('CommandOrControl+Shift+Space')).toBe(true);
         expect(preferences.validShortcut('Shift+Shift+K')).toBe(false);
     });
@@ -91,6 +91,13 @@ describe('a message when the team needs a yes', () => {
         expect(s.shown[0].actions[0].text).toBe('Yes, post the comment');
         s.alerts.questionsChanged([{ ...question('p2'), yesKind: 'constructor' }]);
         expect(s.shown.at(-1).actions[0].text).toBe('Yes, do it');
+    });
+
+    it('says the title once, also when the text starts with it', () => {
+        const s = setup();
+        s.alerts.questionsChanged([question('p1', { text: 'Is this reply good?\n\nHi Sam, yes.' })]);
+        s.alerts.questionsChanged([question('p2', { text: 'Is this reply good?' })]);
+        expect(s.shown.map((one) => one.body)).toEqual(['From Writer\nHi Sam, yes.', 'From Writer']);
     });
 
     it('shows the question with Yes, Change it and No, and answers from the buttons', async () => {

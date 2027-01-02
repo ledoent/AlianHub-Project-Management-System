@@ -1,6 +1,6 @@
 const nodeFs = require('fs');
 const path = require('path');
-const strings = require('../../locales/en.json');
+const { strings } = require('../helpers/strings');
 const { OUTCOME, KIND, toMs } = require('../claude/parser');
 const { KEEP_FOR_RETRY } = require('../helpers/api');
 const { fenceRootFor, realPath, within } = require('../helpers/folder');

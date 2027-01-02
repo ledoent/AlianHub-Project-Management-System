@@ -1,6 +1,6 @@
 # AlianHub Agents: PRD
 
-AlianHub Agents is a Windows app that runs a person’s AlianHub agents on their own computer, as a team: one lead and the helpers below it. The person watches them work, talks to them, and says yes before anything is sent to a client. The work runs on the person’s own Claude plan, so AlianHub needs no AI key for it.
+AlianHub Agents is a Windows and Mac app that runs a person’s AlianHub agents on their own computer, as a team: one lead and the helpers below it. The person watches them work, talks to them, and says yes before anything is sent to a client. The work runs on the person’s own Claude plan, so AlianHub needs no AI key for it.
 
 This document says what each part must do and how to check it. Comments in the code point to its numbers, such as F12 or 11.2. [SCREENS.md](SCREENS.md) says how each screen looks and behaves, and [SETUP.md](SETUP.md) what a server needs.
 
@@ -28,11 +28,11 @@ AlianHub has agents today, but they run on the server with the workspace’s AI 
 
 ## Scope
 
-Version 1 proves one thing: a team of agents can finish office work on a normal Windows PC, safely and without technical help. Everything that needs a command line or the open web waits.
+Version 1 proves one thing: a team of agents can finish office work on a normal Windows PC or Mac, safely and without technical help. Everything that needs a command line or the open web waits.
 
 | Area | Version 1 | Later |
 | --- | --- | --- |
-| Computer | Windows 10 (1809 or newer) and Windows 11 | Mac, then Linux |
+| Computer | Windows 10 (1809 or newer) and Windows 11, and a Mac with macOS 13 or newer | Linux |
 | AI | Claude, with the person’s own plan | ChatGPT, then Google AI and GitHub Copilot |
 | What agents use | Files in one folder, AlianHub, and apps connected in AlianHub | Web browser, writing and testing code |
 | What starts a job | A task given to an agent, an @mention, or a message in the app | A client email, a set time, the end of a meeting |
@@ -92,14 +92,14 @@ Only a person, a finished result or a clear error ends a job. A closed laptop do
 
 Each feature has a number, F1 to F19. Each line is something the app must do and how to check it. Lines marked “Should” matter less.
 
-### F1. The app on Windows
+### F1. The app on Windows and on a Mac
 
 | ID | The app must | Proof |
 | --- | --- | --- |
-| 1.1 | Install from one file, for the current user, without administrator rights | A standard user installs and opens it on a clean Windows 10 and Windows 11 PC |
+| 1.1 | Install from one file, for the current user, without administrator rights | A standard user installs and opens it on a clean Windows 10 and Windows 11 PC, and on a clean Mac |
 | 1.2 | Sign in to AlianHub through the web browser, as the time tracker does | No AlianHub password is in the app’s files or logs |
 | 1.3 | Work with hosted and self-hosted AlianHub, and say plainly when a server is too old | It opens against both, and refuses an old server with the version it needs |
-| 1.4 | Start with Windows, with a switch to turn that off, and run only once | After a restart it is in the tray. Opening it twice shows the same window |
+| 1.4 | Start with Windows or at login on a Mac, with a switch to turn that off, and run only once | After a restart it is in the tray, or in a Mac’s menu bar. Opening it twice shows the same window |
 | 1.5 | Update itself between jobs, never during one | An update offered in the middle of a job installs after the job |
 
 ### F2. Your computers
@@ -243,7 +243,7 @@ Each feature has a number, F1 to F19. Each line is something the app must do and
 
 | ID | The app must | Proof |
 | --- | --- | --- |
-| 16.1 | Show who is working, the open questions and a pause button next to the clock | One click from the Windows taskbar |
+| 16.1 | Show who is working, the open questions and a pause button next to the clock, or in a Mac’s menu bar | One click from there |
 | 16.2 | Open the ask window with a shortcut the person can change | When another program uses the shortcut, the app says so |
 | 16.3 | Show a message when the team needs a yes, with the same three answers | Answering there closes the question everywhere |
 | 16.4 | Stay silent in quiet hours, and hide client text on the lock screen | Lock the PC and send a question |
@@ -303,7 +303,7 @@ Claude Code has [no sandbox on native Windows](https://code.claude.com/docs/en/s
 
 - **Rights are checked on the server.** The app can make them smaller, never bigger.
 - **Passes live only in memory.** They are never written to a file, a log or a command line.
-- **The AlianHub sign-in is encrypted** with Windows’ own protection for the signed-in user.
+- **The AlianHub sign-in is encrypted** with Windows’ own protection, or a Mac’s keychain, for the signed-in user.
 - **The app opens no port.** It connects out to AlianHub and to its update feed. When the person presses Install, Anthropic’s own installer comes from claude.ai. Claude Code makes its own connection to Anthropic.
 - **What an agent reads goes to Anthropic.** The settings say so, with everything else that leaves the PC.
 - **Live steps stay on the PC.** AlianHub gets the state, the questions, the actions, the result, and what the person and the agents write to each other.

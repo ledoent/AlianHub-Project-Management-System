@@ -30,9 +30,9 @@ What has to be in place before people can use the desktop app.
 
 ## 3. Give people the app
 
-Everyone needs Windows 10 or 11, and their own Claude plan or an API key. Claude Code has to be 2.1.353 or newer: the app offers to install or update it.
+Everyone needs Windows 10 or 11, or a Mac with macOS 13 or newer, and their own Claude plan or an API key. Claude Code has to be 2.1.353 or newer: the app offers to install or update it.
 
-Build the installer once, with Node 24:
+Build the installer once for each system, with Node 24. For Windows:
 
 ```bash
 cd agents-app
@@ -42,10 +42,20 @@ npm run dist -- --publish never
 
 This writes `agents-app/dist/AlianHub-Agents-Setup-0.1.0.exe`. Copy it to the other computers. It isn't signed, so Windows warns about it: **More info**, then **Run anyway**. On your own computer `npm start` in `agents-app` is enough.
 
+For a Mac, on a Mac:
+
+```bash
+cd agents-app
+npm install
+npm run dist:mac -- --publish never -c.mac.identity=- -c.mac.notarize=false
+```
+
+This writes `agents-app/dist/AlianHub-Agents-0.1.0-universal.dmg`, for Intel and Apple chips. Open it and drag the app to **Applications**. Apple hasn't checked it, so another Mac refuses it at first: open **System Settings › Privacy & Security** and press **Open Anyway**.
+
 Then each person:
 
 1. types the server's address in the app, with `https://`, and signs in;
-2. connects Claude and chooses a folder;
+2. connects Claude and chooses a folder. On a Mac the suggested folder is in Documents. If iCloud keeps your Documents, what the agents make goes there too, and the app can't tell;
 3. in AlianHub, opens their agent's settings and switches on **Runs on my computer** under **Limits & schedule**. From then on only they can give that agent work.
 
 An `agents-v*` tag would publish the app for everyone. It isn't needed for this. Until then the installed app looks for updates, finds none and goes on.

@@ -1,5 +1,6 @@
-const strings = require('../../locales/en.json');
+const { strings } = require('./strings');
 const { fill, clip, settled } = require('../../renderer/shared');
+const { questionBody } = require('../../renderer/teamView');
 const { isQuiet } = require('./preferences');
 
 const BODY_MAX = 180;
@@ -9,7 +10,7 @@ const inOneLine = (text) => clip(String(text || '').replace(/\s+/g, ' '), BODY_M
 /*
  * Windows messages for what needs the person: one per new question, with Yes, Change it and No.
  * In quiet hours nothing pops up and nothing sounds; on the lock screen no client text is shown.
- * `notify(options, { action, click })` answers a handle with close(), or null where Windows has no
+ * `notify(options, { action, click, failed })` answers a handle with close(), or null where Windows has no
  * messages; then the small window with the same three answers opens instead.
  */
 const createAlerts = ({
@@ -29,7 +30,7 @@ const createAlerts = ({
     const who = q.agentName ? t('from', { name: q.agentName }) : '';
     return {
       title: inOneLine(q.title) || t('lockedTitle'),
-      body: [who, inOneLine(q.text)].filter(Boolean).join('\n'),
+      body: [who, inOneLine(questionBody(q))].filter(Boolean).join('\n'),
       silent,
       actions: [{ type: 'button', text: yesOf(q.yesKind) }, { type: 'button', text: t('change') }, { type: 'button', text: t('no') }],
     };
@@ -54,6 +55,10 @@ const createAlerts = ({
         return undefined;
       },
       click: () => openPopup(q),
+      failed: () => {
+        shown.delete(q.proposalId);
+        openPopup(q);
+      },
     });
     if (handle) shown.set(q.proposalId, handle);
     else openPopup(q);
