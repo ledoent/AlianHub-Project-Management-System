@@ -93,6 +93,13 @@ describe('a message when the team needs a yes', () => {
         expect(s.shown.at(-1).actions[0].text).toBe('Yes, do it');
     });
 
+    it('says the title once, also when the text starts with it', () => {
+        const s = setup();
+        s.alerts.questionsChanged([question('p1', { text: 'Is this reply good?\n\nHi Sam, yes.' })]);
+        s.alerts.questionsChanged([question('p2', { text: 'Is this reply good?' })]);
+        expect(s.shown.map((one) => one.body)).toEqual(['From Writer\nHi Sam, yes.', 'From Writer']);
+    });
+
     it('shows the question with Yes, Change it and No, and answers from the buttons', async () => {
         const s = setup();
         s.alerts.questionsChanged([question('p1')]);

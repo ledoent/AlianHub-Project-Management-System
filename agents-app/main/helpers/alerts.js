@@ -1,5 +1,6 @@
 const { strings } = require('./strings');
 const { fill, clip, settled } = require('../../renderer/shared');
+const { questionBody } = require('../../renderer/teamView');
 const { isQuiet } = require('./preferences');
 
 const BODY_MAX = 180;
@@ -29,7 +30,7 @@ const createAlerts = ({
     const who = q.agentName ? t('from', { name: q.agentName }) : '';
     return {
       title: inOneLine(q.title) || t('lockedTitle'),
-      body: [who, inOneLine(q.text)].filter(Boolean).join('\n'),
+      body: [who, inOneLine(questionBody(q))].filter(Boolean).join('\n'),
       silent,
       actions: [{ type: 'button', text: yesOf(q.yesKind) }, { type: 'button', text: t('change') }, { type: 'button', text: t('no') }],
     };
