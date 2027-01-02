@@ -1,4 +1,4 @@
-const strings = require('../../locales/en.json');
+const { strings } = require('./strings');
 const { fill, clip, settled } = require('../../renderer/shared');
 const { isQuiet } = require('./preferences');
 
@@ -9,7 +9,7 @@ const inOneLine = (text) => clip(String(text || '').replace(/\s+/g, ' '), BODY_M
 /*
  * Windows messages for what needs the person: one per new question, with Yes, Change it and No.
  * In quiet hours nothing pops up and nothing sounds; on the lock screen no client text is shown.
- * `notify(options, { action, click })` answers a handle with close(), or null where Windows has no
+ * `notify(options, { action, click, failed })` answers a handle with close(), or null where Windows has no
  * messages; then the small window with the same three answers opens instead.
  */
 const createAlerts = ({
@@ -54,6 +54,10 @@ const createAlerts = ({
         return undefined;
       },
       click: () => openPopup(q),
+      failed: () => {
+        shown.delete(q.proposalId);
+        openPopup(q);
+      },
     });
     if (handle) shown.set(q.proposalId, handle);
     else openPopup(q);

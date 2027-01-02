@@ -1,0 +1,40 @@
+{
+  "tray": {
+    "startWithWindows": "Start when you log in"
+  },
+  "connect": {
+    "footnote": "You do this once. After that they start when you log in."
+  },
+  "computer": {
+    "startWithWindows": "Start when you log in",
+    "unsignedBuild": "This copy is not signed, so your Mac can’t confirm it came from Alian Software. It doesn’t update itself."
+  },
+  "errors": {
+    "notSaved": "You’re signed in, but your Mac can’t protect the sign-in on this computer, so you’ll sign in again next time."
+  },
+  "settings": {
+    "claudeSignOutAsk": "Sign Claude Code out of this computer? Your agents can’t work until you sign in again. Claude Code in a terminal is signed out too, for your account on this Mac.",
+    "byClock": "Show them in the menu bar",
+    "keysPress": "Press the new keys now, for example Cmd, Shift and Space. Esc keeps the old ones.",
+    "keysBad": "Use Cmd or Option with a letter, a number, Space or F1 to F12."
+  },
+  "wakeUps": {
+    "rows": {
+      "message": {
+        "body": "Here, in the menu bar, or with your keys from any program."
+      }
+    }
+  },
+  "shortcut": {
+    "ctrl": "Cmd",
+    "alt": "Option"
+  },
+  "small": {
+    "trayLabel": "Your team, in the menu bar"
+  },
+  "leaves": {
+    "items": {
+      "8": "Your AlianHub sign-in is locked by your Mac’s keychain for your own account. The passes agents use for AlianHub are only kept in memory, never in a file."
+    }
+  }
+}

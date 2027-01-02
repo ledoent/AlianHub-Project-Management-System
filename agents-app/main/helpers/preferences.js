@@ -53,8 +53,9 @@ const isQuiet = (quiet, date = new Date()) => {
   return from < to ? nowMin >= from && nowMin < to : nowMin >= from || nowMin < to;
 };
 
-/* A key press from the shortcut field, in the form Electron's globalShortcut takes. */
-const shortcutFromKeys = ({ key, code, ctrlKey, altKey, shiftKey, metaKey } = {}) => {
+/* A key press from the shortcut field, in the form Electron's globalShortcut takes. CommandOrControl is Cmd on a Mac, so Control there has no form here. */
+const shortcutFromKeys = ({ key, code, ctrlKey, altKey, shiftKey, metaKey } = {}, platform = process.platform) => {
+  if (platform === 'darwin' && ctrlKey) return null;
   let main = null;
   if (/^Key[A-Z]$/.test(String(code))) main = String(code).slice(3);
   else if (/^Digit[0-9]$/.test(String(code))) main = String(code).slice(5);

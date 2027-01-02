@@ -112,7 +112,7 @@ describe('the installer', () => {
     };
 
     it('is Anthropic\'s own published one', () => {
-        expect(installCommand()).toEqual({ file: systemTool('WindowsPowerShell\\v1.0\\powershell.exe'), args: expect.arrayContaining(['-NoProfile', 'irm https://claude.ai/install.ps1 | iex']) });
+        expect(installCommand('win32')).toEqual({ file: systemTool('WindowsPowerShell\\v1.0\\powershell.exe'), args: expect.arrayContaining(['-NoProfile', 'irm https://claude.ai/install.ps1 | iex']) });
     });
 
     it('never runs without the person agreeing', async () => {

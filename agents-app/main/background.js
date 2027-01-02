@@ -3,7 +3,7 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const strings = require('../locales/en.json');
+const { strings } = require('./helpers/strings');
 const deepLinks = require('./helpers/deepLink');
 const updates = require('./helpers/updates');
 const { createSignInStore } = require('./helpers/signInStore');
@@ -44,8 +44,10 @@ const claudeSkills = require('./helpers/claudeSkills');
 const { systemTool } = require('./helpers/systemTool');
 const { agentPatchOf, teamPatchOf, teamSaveOf, masterRulesOf, isSkillKey, wordsSkillOf } = require('./helpers/agentEdits');
 
+const IS_MAC = process.platform === 'darwin';
 const PRODUCT_NAME = strings.app.name;
 const HIDDEN_ARG = '--hidden';
+const MAC_LOGIN_ITEMS = 'x-apple.systempreferences:com.apple.LoginItems-Settings.extension';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LIST_DEBOUNCE_MS = 500;
 const REGISTER_RETRY_MS = [5000, 15000, 30000, 60000];
@@ -178,7 +180,8 @@ const sendToWindow = (channel, payload) => {
 const setState = (patch) => {
   state = { ...state, ...patch };
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('agents:state', state);
-  if (tray) tray.setContextMenu(trayMenu());
+  // On a Mac a menu set here would open on every click, in place of the small window.
+  if (tray && !IS_MAC) tray.setContextMenu(trayMenu());
   smallSoon();
 };
 
@@ -189,16 +192,40 @@ const showWindow = () => {
   mainWindow.focus();
 };
 
+const startOnMac = (wished) => {
+  app.setLoginItemSettings({ openAtLogin: wished });
+  const { status } = app.getLoginItemSettings();
+  const on = wished && status === 'enabled';
+  if (on) settings.set({ loginItemAdded: true });
+  setState({ startWithWindows: on });
+  return status;
+};
+
 const applyStartWithWindows = (enabled) => {
-  settings.set({ startWithWindows: Boolean(enabled) });
-  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: Boolean(enabled), args: [HIDDEN_ARG] });
-  setState({ startWithWindows: Boolean(enabled) });
+  const wished = Boolean(enabled);
+  settings.set({ startWithWindows: wished });
+  if (IS_MAC && app.isPackaged) {
+    if (startOnMac(wished) === 'requires-approval' && wished) shell.openExternal(MAC_LOGIN_ITEMS);
+    return;
+  }
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: wished, args: [HIDDEN_ARG] });
+  setState({ startWithWindows: wished });
+};
+
+/* Someone who switched it off or removed it in System Settings meant it, so it is added once. A copy outside Applications may be gone at the next login. */
+const checkStartOnMac = (wished) => {
+  const { status } = app.getLoginItemSettings();
+  const on = status === 'enabled';
+  const firstTime = wished && !on && status !== 'requires-approval' && !settings.get('loginItemAdded') && app.isInApplicationsFolder();
+  if (firstTime || (on && !wished)) return startOnMac(wished);
+  return setState({ startWithWindows: wished && on });
 };
 
 /* Writing the entry again would undo a "Disabled" in Windows' own list of startup apps, so at start it is written only when it isn't as wished. */
 const checkStartWithWindows = () => {
   const wished = settings.get('startWithWindows') !== false;
   if (!app.isPackaged) return setState({ startWithWindows: wished });
+  if (IS_MAC) return checkStartOnMac(wished);
   const { openAtLogin, executableWillLaunchAtLogin } = app.getLoginItemSettings({ args: [HIDDEN_ARG] });
   if (openAtLogin !== wished) return applyStartWithWindows(wished);
   return setState({ startWithWindows: wished && executableWillLaunchAtLogin !== false });
@@ -327,9 +354,9 @@ const questions = createQuestions({
 
 /* Windows' own message where it can show one; it is kept referenced until it closes, or Windows forgets its buttons. */
 const shownNotes = new Set();
-const notify = (options, { action, click } = {}) => {
+const notify = (options, { action, click, failed } = {}) => {
   if (!Notification.isSupported()) return null;
-  const note = new Notification({ ...options, icon: path.join(__dirname, '..', 'resources', 'logo.png'), timeoutType: 'default' });
+  const note = new Notification({ ...options, ...(IS_MAC ? {} : { icon: path.join(__dirname, '..', 'resources', 'logo.png') }), timeoutType: 'default' });
   shownNotes.add(note);
   note.on('action', (event, index) => {
     if (action) action(event && typeof event.actionIndex === 'number' ? event.actionIndex : index);
@@ -338,6 +365,13 @@ const notify = (options, { action, click } = {}) => {
     if (click) click();
   });
   note.on('close', () => shownNotes.delete(note));
+  if (IS_MAC) {
+    note.on('failed', (_event, error) => {
+      shownNotes.delete(note);
+      log.warn(`macOS did not show a message: ${error}`);
+      if (failed) failed();
+    });
+  }
   note.show();
   return { close: () => note.close() };
 };
@@ -675,6 +709,16 @@ const resumeSession = async () => {
   await registerComputer();
 };
 
+const checkMacSigning = () => {
+  if (!app.isPackaged) return;
+  const { file, args } = updates.macSigningCheck(process.execPath);
+  execFile(file, args, { timeout: 20000 }, (error) => {
+    if (error) log.warn('this build is not signed by its maker, so it does not look for updates');
+    setState({ signing: error ? 'unsigned' : 'signed' });
+    if (!error) startUpdates();
+  });
+};
+
 const checkSigning = () => {
   if (!app.isPackaged || process.platform !== 'win32') return;
   const script = `(Get-AuthenticodeSignature -LiteralPath '${process.execPath.replace(/'/g, "''")}').Status`;
@@ -709,6 +753,15 @@ const startUpdates = () => {
   setInterval(check, updates.UPDATE_CHECK_INTERVAL_MS);
 };
 
+/* macOS keeps the black screen of a window that is hidden while it fills the screen. */
+const hideWindow = () => {
+  if (!IS_MAC || !mainWindow.isFullScreen()) return mainWindow.hide();
+  mainWindow.once('leave-full-screen', () => mainWindow.hide());
+  return mainWindow.setFullScreen(false);
+};
+
+const startsHidden = () => (IS_MAC ? app.getLoginItemSettings().wasOpenedAtLogin === true : process.argv.includes(HIDDEN_ARG));
+
 const createWindow = () => {
   mainWindow = new BrowserWindow({
     title: PRODUCT_NAME,
@@ -736,10 +789,10 @@ const createWindow = () => {
   mainWindow.on('close', (event) => {
     if (quitting) return;
     event.preventDefault();
-    mainWindow.hide();
+    hideWindow();
   });
   mainWindow.once('ready-to-show', () => {
-    if (!process.argv.includes(HIDDEN_ARG)) mainWindow.show();
+    if (!startsHidden()) mainWindow.show();
   });
   mainWindow.on('focus', refreshMotion);
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -1200,6 +1253,17 @@ app.on('second-instance', (event, argv) => {
   if (link) handleDeepLink(link);
 });
 
+/* macOS hands the sign-in link over here instead of starting the app a second time. */
+app.on('open-url', (event, link) => {
+  event.preventDefault();
+  handleDeepLink(link);
+});
+
+/* A click on the Dock icon. */
+app.on('activate', () => {
+  if (mainWindow) showWindow();
+});
+
 let haltedForQuit = false;
 
 /* Every Claude program ends first, so that none is left behind. */
@@ -1209,20 +1273,29 @@ app.on('before-quit', (event) => {
   if (haltedForQuit) return;
   event.preventDefault();
   haltedForQuit = true;
-  endWork(tryOut.stop(), freeTalk.stop(), jobLoop.halt()).finally(() => app.quit());
+  // After a signal, with nothing to end, the second quit would come while Electron still handles the first one, and be lost.
+  const afterThisQuit = new Promise((resolve) => { setImmediate(resolve); });
+  Promise.all([endWork(tryOut.stop(), freeTalk.stop(), jobLoop.halt()), afterThisQuit]).finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {});
 
 app.on('will-quit', () => {
   talk.flush();
-  globalShortcut.unregisterAll();
+  if (app.isReady()) globalShortcut.unregisterAll();
   if (awakeBlocker !== null) powerSaveBlocker.stop(awakeBlocker);
 });
 
+/* Without this menu the keys for copy, paste, close and quit do nothing on a Mac. */
+const macMenu = () => Menu.buildFromTemplate([
+  { role: 'appMenu' },
+  { role: 'editMenu' },
+  { role: 'windowMenu', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'close' }, { type: 'separator' }, { role: 'front' }] },
+]);
+
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('com.alianhub.agents');
-  Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(IS_MAC ? macMenu() : null);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, answer) => answer(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
   settings.ensureInstallId();
@@ -1246,23 +1319,29 @@ app.whenReady().then(() => {
   housekeeping();
   setInterval(housekeeping, DAY_MS);
 
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', 'resources', 'traylogo.png')));
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, '..', 'resources', IS_MAC ? 'trayTemplate.png' : 'traylogo.png')));
   tray.setToolTip(PRODUCT_NAME);
-  tray.setContextMenu(trayMenu());
+  if (IS_MAC) tray.on('right-click', () => tray.popUpContextMenu(trayMenu()));
+  else tray.setContextMenu(trayMenu());
   small = createSmallWindows({
     BrowserWindow, screen, preload: path.join(__dirname, 'smallPreload.js'), page: path.join(__dirname, '..', 'renderer', 'small.html'),
     icon: path.join(__dirname, '..', 'resources', 'logo.png'), log: (message) => log.warn(message),
   });
-  tray.on('click', (_event, bounds) => {
-    if (prefs().byClock && state.phase === 'connected' && state.setupDone) small.toggleTray(bounds || tray.getBounds());
+  tray.on('click', (event, bounds) => {
+    if (IS_MAC && event.ctrlKey) tray.popUpContextMenu(trayMenu());
+    else if (prefs().byClock && state.phase === 'connected' && state.setupDone) small.toggleTray(bounds || tray.getBounds());
     else showWindow();
   });
   registerShortcut(prefs().shortcut);
 
   createWindow();
   log.info(`started ${app.getVersion()}`);
-  checkSigning();
-  startUpdates();
+  if (IS_MAC) {
+    checkMacSigning();
+  } else {
+    checkSigning();
+    startUpdates();
+  }
   claude.refresh().catch((error) => log.warn(`checking Claude failed: ${error.message}`));
   resumeSession().catch((error) => log.error(`resuming the session failed: ${error.message}`));
 

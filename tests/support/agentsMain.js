@@ -21,8 +21,9 @@ const START = new Date('2027-01-04T09:00:00Z');
 const REAL_TIMERS = ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'setImmediate', 'clearImmediate'];
 const ACCESS_TOKEN = `x.${Buffer.from(JSON.stringify({ aud: COMPANY, uid: PERSON })).toString('base64url')}.y`;
 
-/* The app is made for Windows only, so the tests see the same of it on every system. */
-Object.defineProperty(process, 'platform', { value: 'win32' });
+/* Windows unless a test asks for a Mac, so the tests see the same of the app on every system. */
+const setPlatform = (platform) => Object.defineProperty(process, 'platform', { value: platform });
+setPlatform('win32');
 
 const nothing = () => {};
 const methods = (names, answer) => Object.fromEntries(names.split(' ').map((name) => [name, () => answer]));
@@ -94,10 +95,12 @@ class ClaudeProgram extends EventEmitter {
     }
 }
 
-const standInsFor = (app, { packaged, loginItem }) => {
+const standInsFor = (app, { packaged, loginItem, ready, notifications, signature, inApplications }) => {
     const appData = path.join(app.folder, 'AppData');
     const places = { appData, documents: path.join(app.folder, 'Documents'), userData: appData };
 
+    let isReady = false;
+    ready.then(() => { isReady = true; });
     const electronApp = Object.assign(new EventEmitter(), methods('setName setAppUserModelId setAsDefaultProtocolClient'), {
         isPackaged: packaged,
         commandLine: methods('appendSwitch'),
@@ -105,15 +108,21 @@ const standInsFor = (app, { packaged, loginItem }) => {
         getVersion: () => '0.1.0',
         setPath: (name, folder) => { places[name] = folder; },
         getPath: (name) => places[name],
-        whenReady: () => Promise.resolve(),
+        whenReady: () => ready,
+        isReady: () => isReady,
+        isInApplicationsFolder: () => inApplications,
         getLoginItemSettings: () => loginItem,
-        setLoginItemSettings: (item) => { app.loginWrites.push(item); },
+        setLoginItemSettings: (item) => {
+            app.loginWrites.push(item);
+            if (process.platform === 'darwin' && loginItem.status !== 'requires-approval') loginItem.status = item.openAtLogin ? 'enabled' : 'not-registered';
+        },
         quit: () => {
+            if (app.quitAsked) return;
             let held = false;
             electronApp.emit('before-quit', { preventDefault: () => { held = true; } });
             if (held) return;
-            app.quitAt = Date.now();
             electronApp.emit('will-quit');
+            app.quitAt = Date.now();
         },
     });
 
@@ -121,29 +130,59 @@ const standInsFor = (app, { packaged, loginItem }) => {
         constructor() {
             super();
             this.webContents = Object.assign(new EventEmitter(), methods('send setWindowOpenHandler'), methods('isDestroyed isLoading isDevToolsOpened', false));
+            this.visible = false;
+            this.fullScreen = false;
             app.windows.push(this);
         }
+
+        show() { this.visible = true; }
+
+        hide() { this.visible = false; }
+
+        setFullScreen(on) { this.fullScreen = on; }
+
+        isFullScreen() { return this.fullScreen; }
     }
-    Object.assign(BrowserWindow.prototype, methods('show hide focus restore close setPosition'), methods('isDestroyed isVisible isMinimized', false), methods('loadFile', Promise.resolve()));
+    Object.assign(BrowserWindow.prototype, methods('focus restore close setPosition'), methods('isDestroyed isVisible isMinimized', false), methods('loadFile', Promise.resolve()));
 
-    class Tray extends EventEmitter {}
-    Object.assign(Tray.prototype, methods('setToolTip setContextMenu'));
+    class Tray extends EventEmitter {
+        constructor(image) {
+            super();
+            Object.assign(this, { image, menu: null, opened: [] });
+            app.tray = this;
+        }
 
-    class Notification extends EventEmitter {}
-    Object.assign(Notification, methods('isSupported', false));
+        setContextMenu(menu) { this.menu = menu; }
+
+        popUpContextMenu(menu) { this.opened.push(menu); }
+    }
+    Object.assign(Tray.prototype, methods('setToolTip'), methods('getBounds', { x: 900, y: 0, width: 24, height: 24 }));
+
+    class Notification extends EventEmitter {
+        constructor(options) {
+            super();
+            this.options = options;
+            app.notes.push(this);
+        }
+    }
+    Object.assign(Notification, methods('isSupported', notifications));
+    Object.assign(Notification.prototype, methods('show close'));
 
     const electron = {
         app: electronApp, BrowserWindow, Tray, Notification, dialog: {},
-        Menu: methods('buildFromTemplate setApplicationMenu'),
-        globalShortcut: { ...methods('register isRegistered', true), ...methods('unregisterAll') },
+        Menu: { buildFromTemplate: (items) => items, setApplicationMenu: (menu) => { app.menu = menu; } },
+        globalShortcut: {
+            ...methods('register isRegistered', true),
+            unregisterAll: () => { if (!electronApp.isReady()) throw new Error('globalShortcut cannot be used before the app is ready'); },
+        },
         ipcMain: { handle: (channel, handler) => app.handlers.set(channel, handler) },
-        nativeImage: methods('createFromPath', {}),
+        nativeImage: { createFromPath: (file) => path.basename(file) },
         nativeTheme: new EventEmitter(),
         net: methods('isOnline', true),
         powerMonitor: new EventEmitter(),
         powerSaveBlocker: methods('start stop', 1),
         safeStorage: { isEncryptionAvailable: () => true, encryptString: (text) => Buffer.from(text), decryptString: String },
-        screen: {},
+        screen: methods('getDisplayMatching getPrimaryDisplay', { workArea: { x: 0, y: 24, width: 1440, height: 876 } }),
         session: { defaultSession: { setPermissionRequestHandler: (handler) => { app.onPermission = handler; }, setPermissionCheckHandler: (handler) => { app.hasPermission = handler; } } },
         shell: {
             openExternal: async (address) => { app.opened.push(address); },
@@ -153,7 +192,8 @@ const standInsFor = (app, { packaged, loginItem }) => {
         systemPreferences: methods('getAnimationSettings', {}),
     };
 
-    const autoUpdater = Object.assign(new EventEmitter(), methods('setFeedURL'), methods('checkForUpdates', Promise.resolve()), {
+    const autoUpdater = Object.assign(new EventEmitter(), methods('setFeedURL'), {
+        checkForUpdates: async () => { app.updateChecks += 1; },
         quitAndInstall: () => { app.installs += 1; electronApp.quit(); },
     });
 
@@ -165,10 +205,11 @@ const standInsFor = (app, { packaged, loginItem }) => {
 
     const execFile = (file, args, options, done) => {
         const name = path.win32.basename(file).replace(/\.exe$/, '');
-        if (file !== CLAUDE) app.tools.push(file);
+        if (file !== CLAUDE && file !== app.macClaude) app.tools.push(file);
+        if (name === 'codesign') return setImmediate(() => done(signature === 'valid' ? null : Object.assign(new Error('codesign'), { code: 3 }), '', ''));
         if (name === 'taskkill') app.programs.find((program) => String(program.pid) === args[1]).end();
         const printed = { where: CLAUDE, powershell: 'Valid', claude: args[0] === 'auth' ? JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', subscriptionType: 'max' }) : '2.1.353 (Claude Code)' }[name] || '';
-        setImmediate(() => done(null, printed, ''));
+        return setImmediate(() => done(null, printed, ''));
     };
 
     const spawn = (file, args) => {
@@ -189,10 +230,14 @@ const later = async (ms = 0) => {
 const folders = [];
 
 /* `files` are put in the app's data folder first. `folder` is the one of an app that ran before. */
-const startApp = async ({ settings = {}, signedIn = true, packaged = false, hub = createHub(), files = {}, folder = null, loginItem = { openAtLogin: true, executableWillLaunchAtLogin: true } } = {}) => {
+const startApp = async ({
+    settings = {}, signedIn = true, packaged = false, hub = createHub(), files = {}, folder = null, platform = 'win32', ready = Promise.resolve(),
+    loginItem = { openAtLogin: true, executableWillLaunchAtLogin: true, status: 'enabled' }, notifications = false, signature = 'valid', inApplications = true,
+} = {}) => {
+    setPlatform(platform);
     const app = {
         hub, folder: folder || fs.mkdtempSync(path.join(os.tmpdir(), 'alianhub-agents-main-')),
-        handlers: new Map(), windows: [], sockets: [], programs: [], tools: [], opened: [], shown: [], loginWrites: [], installs: 0, quitAt: null,
+        handlers: new Map(), windows: [], sockets: [], programs: [], tools: [], opened: [], shown: [], notes: [], loginWrites: [], installs: 0, updateChecks: 0, quitAt: null, quitAsked: false, tray: null, menu: undefined,
     };
     const data = path.join(app.folder, 'AppData', packaged ? 'AlianHub Agents' : 'AlianHub Agents (development)');
     const kept = folder ? files : {
@@ -206,9 +251,20 @@ const startApp = async ({ settings = {}, signedIn = true, packaged = false, hub 
         folders.push(app.folder);
         jest.useFakeTimers({ now: START, doNotFake: REAL_TIMERS });
     }
+    if (platform === 'darwin') {
+        app.macClaude = path.join(app.folder, '.local', 'bin', 'claude');
+        fs.mkdirSync(path.dirname(app.macClaude), { recursive: true });
+        fs.writeFileSync(app.macClaude, '');
+    }
+    // A made-up process number must never reach a real program of this computer.
+    jest.spyOn(process, 'kill').mockImplementation((pid) => {
+        const program = app.programs.find((one) => one.pid === Math.abs(pid));
+        if (program) program.end();
+        return true;
+    });
     jest.spyOn(os, 'homedir').mockReturnValue(app.folder);
     jest.spyOn(global, 'fetch').mockImplementation(hub.fetch);
-    const { electron, autoUpdater, io, execFile, spawn } = standInsFor(app, { packaged, loginItem });
+    const { electron, autoUpdater, io, execFile, spawn } = standInsFor(app, { packaged, loginItem, ready, notifications, signature, inApplications });
     jest.resetModules();
     jest.doMock('electron', () => electron, { virtual: true });
     jest.doMock('electron-updater', () => ({ autoUpdater }), { virtual: true });
@@ -219,9 +275,18 @@ const startApp = async ({ settings = {}, signedIn = true, packaged = false, hub 
     app.call = (channel, ...args) => app.handlers.get(channel)({ sender: app.windows[0].webContents }, ...args);
     app.state = () => app.call('agents:state');
     app.note = (kind, payload = {}) => app.sockets[app.sockets.length - 1].emit(kind, payload);
-    app.openLink = (link) => electron.app.emit('second-instance', {}, [link]);
+    app.openLink = (link) => (platform === 'darwin' ? electron.app.emit('open-url', { preventDefault: nothing }, link) : electron.app.emit('second-instance', {}, [link]));
     app.updateArrives = () => autoUpdater.emit('update-downloaded', { version: '0.2.0' });
+    app.dockClick = () => electron.app.emit('activate', {}, false);
     app.quit = () => electron.app.quit();
+    /* On a signal Electron runs every settled promise before it reads whether the quit was held, and a quit asked for in between is lost. */
+    app.quitBySignal = () => {
+        let held = false;
+        app.quitAsked = true;
+        setImmediate(() => { app.quitAsked = false; });
+        electron.app.emit('before-quit', { preventDefault: () => { held = true; } });
+        return held;
+    };
     app.crash = () => jest.clearAllTimers();
     app.running = () => app.programs.filter((program) => program.running);
     app.file = (name) => path.join(data, name);
@@ -231,6 +296,7 @@ const startApp = async ({ settings = {}, signedIn = true, packaged = false, hub 
 };
 
 const closeApps = () => {
+    setPlatform('win32');
     jest.clearAllTimers();
     jest.useRealTimers();
     jest.restoreAllMocks();

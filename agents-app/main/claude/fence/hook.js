@@ -13,7 +13,7 @@ const IS_WINDOWS = process.platform === 'win32';
 const PROTECTED_FILES = [
     '.env', '.env.*', '*.env', '.envrc',
     'id_rsa*', 'id_dsa*', 'id_ecdsa*', 'id_ed25519*',
-    '*.pem', '*.key', '*.pfx', '*.p12', '*.ppk', '*.jks', '*.keystore', '*.gpg', '*.asc', '*.kdb', '*.kdbx', '*.1pif', '*.keychain',
+    '*.pem', '*.key', '*.pfx', '*.p12', '*.ppk', '*.jks', '*.keystore', '*.gpg', '*.asc', '*.kdb', '*.kdbx', '*.1pif', '*.keychain', '*.keychain-db',
     '.npmrc', '.pypirc', '.netrc', '_netrc', '.pgpass', '.htpasswd', '.git-credentials',
     'credentials', 'credentials.*', '.credentials.*', 'secret', 'secret.json', 'secret.yml', 'secret.yaml', 'secrets', 'secrets.*',
     // A shortcut names a place outside; Claude reads its bytes, but an agent has no business with one.
@@ -43,6 +43,8 @@ const rawProblem = (raw) => {
     if (typeof raw !== 'string' || !raw.trim()) return 'no path';
     if (/\p{Cc}/u.test(raw)) return 'a control character in the path';
     if (/^[\\/]{2}/.test(raw)) return 'a network or device path';
+    // Claude Code reads this as the home folder, and hands it over here unchanged for a search.
+    if (/^~(?:[\\/]|$)/.test(raw)) return 'the home folder';
     const colon = raw.indexOf(':', IS_WINDOWS && /^[A-Za-z]:/.test(raw) ? 2 : 0);
     if (colon !== -1) return 'a stream name or a second drive in the path';
     const segments = raw.split(/[\\/]+/).filter(Boolean);

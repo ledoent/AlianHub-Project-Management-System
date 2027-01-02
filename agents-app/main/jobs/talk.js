@@ -1,4 +1,4 @@
-const strings = require('../../locales/en.json');
+const { strings } = require('../helpers/strings');
 const { fill, lookup, clip } = require('../../renderer/shared');
 const TeamView = require('../../renderer/teamView');
 const { giveWords } = require('../../renderer/waitView');

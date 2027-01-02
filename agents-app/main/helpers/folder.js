@@ -7,18 +7,35 @@ const CLOUD = Object.freeze([
   { kind: 'googledrive', test: (segments) => segments.some((s) => /^(google ?drive|my drive|shared drives)$/i.test(s)) },
 ]);
 
+/* macOS keeps every provider's folder in one place, named "OneDrive-Acme" or "GoogleDrive-sam@example.com". */
+const MAC_CLOUD = [
+  ['icloud', /\/Library\/Mobile Documents(\/|$)/i],
+  ['onedrive', /\/Library\/CloudStorage\/OneDrive/i],
+  ['googledrive', /\/Library\/CloudStorage\/GoogleDrive/i],
+  ['dropbox', /\/Library\/CloudStorage\/Dropbox/i],
+  ['clouddrive', /\/Library\/CloudStorage\/./i],
+];
+
 const realPath = (fs, dir) => (fs.realpathSync.native ? fs.realpathSync.native(dir) : fs.realpathSync(dir));
 
 const cloudOf = (folder, env = process.env) => {
   const full = path.resolve(folder);
+  const onMac = MAC_CLOUD.find(([, place]) => place.test(full));
+  if (onMac) return onMac[0];
   const segments = full.split(/[\\/]+/).filter(Boolean);
   const found = CLOUD.find((c) => c.test(segments, env, full));
   return found ? found.kind : null;
 };
 
+/* `~/Dropbox` on a Mac is only a link to the folder that says whose cloud it is. */
+const behindLink = (fs, folder) => {
+  if (process.platform !== 'darwin') return folder;
+  try { return realPath(fs, folder); } catch { return folder; }
+};
+
 /* { ok, reason: 'missing' | 'notFolder' | 'notWritable' | null, cloud } for the folder the agents may use. */
 const checkFolder = (folder, { fs = nodeFs, env = process.env } = {}) => {
-  const answer = (reason) => ({ ok: !reason, reason: reason || null, cloud: folder ? cloudOf(folder, env) : null });
+  const answer = (reason) => ({ ok: !reason, reason: reason || null, cloud: folder ? cloudOf(behindLink(fs, folder), env) : null });
   if (!folder || typeof folder !== 'string' || !path.isAbsolute(folder)) return answer('missing');
   let stat;
   try { stat = fs.statSync(folder); } catch { return answer('missing'); }

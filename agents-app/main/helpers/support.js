@@ -5,13 +5,15 @@ const { hostOf } = require('../../renderer/shared');
 const { redact } = require('./log');
 
 const LOG_LINES = 400;
+const MAC_PATH = /\/(?:Users|Volumes|Applications|Library|System|private|var|tmp|opt|usr|home)\/.*$/;
 
 /* Quoted text and paths in a log line may carry names someone typed; a path may hold spaces, so the rest of its line goes. */
 const clean = (line) => redact(line)
   .replace(/"[^"]*"/g, '"…"')
   .replace(/'[^']*'/g, "'…'")
   .replace(/(\b[A-Za-z]:\\|\\\\).*$/, '[a path]')
-  .replace(/https?:\/\/[^\s]+/g, (url) => `[${hostOf(url) || 'an address'}]`);
+  .replace(/https?:\/\/[^\s]+/g, (url) => `[${hostOf(url) || 'an address'}]`)
+  .replace(MAC_PATH, '[a path]');
 
 const logTail = (fs, logFile) => {
   const text = [`${logFile}.1`, logFile].map((file) => {
@@ -26,7 +28,7 @@ const logTail = (fs, logFile) => {
  * text, and no pass or sign-in of any kind.
  */
 const buildSupportFile = ({
-  fs = nodeFs, now = new Date(), versions = process.versions, platform = `${os.type()} ${os.release()} ${os.arch()}`,
+  fs = nodeFs, now = new Date(), versions = process.versions, system = process.platform, platform = `${os.type()} ${os.release()} ${os.arch()}`,
   appVersion, state = {}, settings = {}, folderCheck = {}, jobs = [], logFile,
 }) => {
   const counts = jobs.reduce((all, job) => ({ ...all, [job.state || 'unknown']: (all[job.state || 'unknown'] || 0) + 1 }), {});
@@ -39,13 +41,13 @@ const buildSupportFile = ({
     `Electron: ${versions.electron || ''}`,
     `Chrome: ${versions.chrome || ''}`,
     `Node: ${versions.node || ''}`,
-    `Windows: ${platform}`,
+    `${system === 'darwin' ? 'macOS' : 'Windows'}: ${platform}`,
     `Claude: ${(state.claude && state.claude.version) || 'not found'} (${(state.claude && state.claude.phase) || 'unknown'})`,
     '',
     '[Settings]',
     `AlianHub: ${hostOf(settings.workspace) || 'not set'}`,
     `Signed in: ${state.phase === 'connected' ? 'yes' : 'no'}`,
-    `Start with Windows: ${settings.startWithWindows === false ? 'off' : 'on'}`,
+    `${system === 'darwin' ? 'Start at login' : 'Start with Windows'}: ${settings.startWithWindows === false ? 'off' : 'on'}`,
     `Folder: ${settings.folder ? 'chosen' : 'default'}, ${folderCheck.ok ? 'ready' : (folderCheck.reason || 'unknown')}${folderCheck.cloud ? `, in ${folderCheck.cloud}` : ''}`,
     `Paused: ${settings.paused ? 'yes' : 'no'}`,
     `Jobs now: ${(state.jobs && state.jobs.phase) || 'off'}${state.jobs && state.jobs.restReason ? ` (${state.jobs.restReason})` : ''}`,
