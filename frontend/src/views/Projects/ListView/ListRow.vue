@@ -163,6 +163,7 @@ import TaskAgentMark from "@/views/Projects/components/TaskAgentMark.vue";
 import TaskFlagMark from "@/views/Projects/components/TaskFlagMark.vue";
 import { openFlagDialog, requestUnflag } from "@/views/Projects/composables/taskFlagState";
 import TaskUnreadMark from "@/views/Projects/components/TaskUnreadMark.vue";
+import { shareTask } from "@/views/Projects/composables/taskLink";
 import { MAX_DEPTH } from "@taskTreeRules";
 
 defineOptions({ name: "ListRow" });
@@ -289,6 +290,7 @@ function runMenu(id) {
         rename: startRename,
         subtask: () => emit("add-subtask", task),
         "copy-link": () => edit.copyLink(task),
+        share: () => shareTask(task, edit.taskHref(task)),
         "copy-key": () => edit.copyKey?.(task),
         open,
         "save-template": () => openTemplateDialog({ mode: "save", task }),

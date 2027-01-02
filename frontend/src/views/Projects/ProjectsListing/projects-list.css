@@ -252,6 +252,7 @@
     .pl2 { padding: 14px 12px; }
     .pl2__head-actions { margin-left: 0; width: 100%; }
     .pl2__search { width: 100%; }
+    .pl2__pop:not(.pl2__pop--row) { right: auto; left: 0; }
     .pl2__head-actions .ah-btn { min-height: 36px; }
     .pl2__row {
         grid-template-columns: minmax(0, 1fr) 44px;

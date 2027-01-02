@@ -49,6 +49,7 @@
     text-decoration: none;
     transition: background var(--t-state) var(--ease), color var(--t-state) var(--ease);
 }
+.st__side--drawer .st__link { min-height: 44px; box-sizing: border-box; }
 .st__link:hover { background: var(--surface-hover); color: var(--ink); text-decoration: none; }
 .st__link.is-active { background: var(--brand-tint); color: var(--brand); font-weight: 600; }
 .st__link:focus-visible { outline: none; box-shadow: var(--focus); }

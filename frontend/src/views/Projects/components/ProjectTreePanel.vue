@@ -1,6 +1,6 @@
 <template>
     <template v-if="shown">
-        <aside id="project-tree-panel" class="ptp" :class="{ 'ptp--drawer': !wide }" :aria-label="$t('ProjectTree.label')" @keydown.esc="closeDrawer">
+        <aside id="project-tree-panel" ref="panel" class="ptp" :class="{ 'ptp--drawer': !wide }" :aria-label="$t('ProjectTree.label')" @keydown.esc="closeDrawer">
             <div class="ptp__head">
                 <span class="ptp__title">{{ $t('ProjectTree.label') }}</span>
                 <button v-if="!wide" ref="closeButton" type="button" class="ptp__close" :aria-label="$t('ProjectTree.close')" :title="$t('ProjectTree.close')" @click="closeDrawer">
@@ -35,6 +35,7 @@ import { useRoute } from "vue-router";
 import { useStore } from "vuex";
 import ShellIcon from "@/components/organisms/Shell/ShellIcon.vue";
 import ProjectTree from "@/components/molecules/ProjectTree/ProjectTree.vue";
+import { useSwipeClose } from "@/composable/useSwipeClose";
 import { isWide, projectTreePanelState, projectTreeShown } from "./projectTreePanelState";
 
 defineOptions({ name: "ProjectTreePanel" });
@@ -47,6 +48,7 @@ const route = useRoute();
 const { getters } = useStore();
 const clientWidth = inject("$clientWidth");
 const closeButton = ref(null);
+const panel = ref(null);
 
 const wide = computed(() => isWide(clientWidth?.value));
 const shown = computed(() => projectTreeShown(clientWidth?.value));
@@ -69,6 +71,7 @@ function closeDrawer() {
     if (!wide.value) projectTreePanelState.open = false;
 }
 
+useSwipeClose(panel, { direction: "left", close: closeDrawer, enabled: () => !wide.value });
 watch(() => route.fullPath, closeDrawer);
 watch(() => projectTreePanelState.open, (open) => {
     if (open && !wide.value) nextTick(() => closeButton.value?.focus());

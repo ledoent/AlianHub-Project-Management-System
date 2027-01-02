@@ -26,7 +26,7 @@
 import { nextTick, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useEscapeLayer } from "@/composable/useEscapeLayer";
-import { placeMenu } from "@/views/Projects/composables/menuPlacement";
+import { menuViewport, placeMenu } from "@/views/Projects/composables/menuPlacement";
 
 defineOptions({ name: "TaskMenuPopup" });
 
@@ -74,7 +74,7 @@ function show() {
         menuStyle.value = placeMenu(
             trigger.value.getBoundingClientRect(),
             { width: menu.value.offsetWidth, height: menu.value.offsetHeight },
-            { width: window.innerWidth, height: window.innerHeight }
+            menuViewport()
         );
         nextTick(() => menuItems()[0]?.focus());
     });

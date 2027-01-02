@@ -87,7 +87,7 @@ onUnmounted(() => document.removeEventListener("click", onDocumentClick));
 
 @media (max-width: 767px) {
     .ai-mnav {
-        display: flex; align-items: center; gap: 4px; flex: none; position: relative; z-index: 5;
+        display: flex; align-items: center; gap: 4px; flex: none; position: relative; z-index: 9;
         padding: 4px 8px; border-bottom: 1px solid var(--hairline); background: var(--surface);
     }
     .ai-mnav__scroll { display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }

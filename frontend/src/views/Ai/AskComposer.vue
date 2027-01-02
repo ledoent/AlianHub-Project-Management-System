@@ -624,7 +624,7 @@ defineExpose({ box });
     .ask-composer .land__pop.ask-composer__projects { position: static; width: auto; max-height: 40vh; margin-left: var(--sp-5); border: 0; box-shadow: none; padding: 0; }
     .ask-composer .land__pop.ask-composer__projects .ask-menu__item { font: var(--text-small); }
     .ask-composer__chevron { transform: rotate(90deg); }
-    .ask-composer__modes { display: none; }
+    .ask-composer .ask-composer__modes { display: none; }
     .ask-composer__mode-pick { display: inline-flex; }
     .ask-composer__end { margin-left: auto; }
     .ask-composer .land__spacer { display: none; }

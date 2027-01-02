@@ -38,7 +38,7 @@
         <teleport to="body">
             <transition name="ah-fade">
                 <div v-if="sheet" class="ah-sheet__backdrop" @click="sheet = false">
-                    <div class="ah-sheet" role="menu" @click.stop>
+                    <div ref="sheetPanel" class="ah-sheet" role="menu" @click.stop>
                         <div class="ah-sheet__grab"></div>
                         <div class="ah-sheet__me">
                             <UserProfile decorative :showDot="false" :data="{ image: me.Employee_profileImageURL, title: me.Employee_Name }" width="36px" :thumbnail="'35x35'" />
@@ -46,6 +46,9 @@
                                 <strong>{{ me.Employee_Name }}</strong>
                                 <span class="ah-small">{{ me.Employee_Email }}</span>
                             </div>
+                            <router-link v-if="settings" class="ah-sheet__settings" :to="settings.to" data-test="sheet-settings" @click="sheet = false">
+                                <ShellIcon :name="settings.icon" :size="16" /><span>{{ $t(settings.label) }}</span>
+                            </router-link>
                         </div>
                         <div class="ah-sheet__grid">
                             <router-link
@@ -63,7 +66,7 @@
                                 <span>{{ $t(item.label) }}</span>
                             </router-link>
                         </div>
-                        <template v-for="group in more" :key="group.label">
+                        <template v-for="group in groups" :key="group.label">
                             <div class="ah-label ah-pop__label">{{ $t(group.label) }}</div>
                             <template v-for="item in group.items" :key="item.key">
                                 <a v-if="item.href" class="ah-pop__item" :href="item.href" target="_blank" rel="noopener" @click="sheet = false">
@@ -106,6 +109,7 @@ import { PHONE_TABS } from "./navMode";
 import { shellState, openPanel, toggleTheme } from "./shellState";
 import { openQuickCreate } from "@/components/organisms/QuickCreateTask/quickCreateTask";
 import { useNavUnread } from "./navUnread";
+import { useSwipeClose } from "@/composable/useSwipeClose";
 
 const companyId = inject("$companyId");
 const userId = inject("$userId");
@@ -115,6 +119,8 @@ const { logOut } = useAuth();
 const { rail, more, isActive, simple } = useNavItems(companyId);
 
 const sheet = ref(false);
+const sheetPanel = ref(null);
+useSwipeClose(sheetPanel, { direction: "down", close: () => { sheet.value = false; } });
 watch(() => route.fullPath, () => { sheet.value = false; });
 
 const { counterOf, tuckedCount } = useNavUnread();
@@ -125,6 +131,8 @@ const primary = computed(() => (simple.value ? PHONE_TABS.simple : PHONE_TABS.fu
 const tabs = computed(() => rail.value.filter((i) => primary.value.includes(i.key)).slice(0, 4));
 const overflowRail = computed(() => rail.value.filter((i) => !tabs.value.includes(i)));
 const tucked = computed(() => tuckedCount(overflowRail.value));
+const settings = computed(() => more.value.flatMap((group) => group.items).find((item) => item.key === "settings"));
+const groups = computed(() => more.value.map((group) => ({ ...group, items: group.items.filter((item) => item !== settings.value) })).filter((group) => group.items.length));
 const me = computed(() => getUser(userId.value) || {});
 const logout = () => logOut({ islogOut: true });
 </script>

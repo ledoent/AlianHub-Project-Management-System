@@ -28,11 +28,11 @@
             <div v-if="narrow && drawer" class="st__scrim" @click="drawer = false"></div>
         </transition>
         <transition name="st-drawer">
-            <aside v-if="narrow && drawer" class="st__side st__side--drawer" role="dialog" :aria-label="$t('Settings.nav_aria')">
+            <aside v-if="narrow && drawer" ref="drawerPanel" class="st__side st__side--drawer" role="dialog" :aria-label="$t('Settings.nav_aria')">
                 <div class="st__side-head">
                     <span class="ah-avatar ah-avatar--lg st__company">{{ companyInitial }}</span>
                     <span class="st__company-name">{{ companyName }}</span>
-                    <button type="button" class="ah-btn ah-btn--ghost ah-btn--sm st__close" :aria-label="$t('Settings.close')" @click="drawer = false"><ShellIcon name="x" :size="16" /></button>
+                    <button type="button" class="ah-btn ah-btn--ghost ah-btn--sm ah-hit st__close" :aria-label="$t('Settings.close')" @click="drawer = false"><ShellIcon name="x" :size="16" /></button>
                 </div>
                 <nav class="st__nav ah-scroll">
                     <div v-for="group in groups" :key="group.key" class="st__group">
@@ -78,6 +78,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { useI18n } from "vue-i18n";
 import { useCustomComposable } from "@/composable";
+import { useSwipeClose } from "@/composable/useSwipeClose";
 import ShellIcon from "@/components/organisms/Shell/ShellIcon.vue";
 import AdminOnlyNote from "@/components/molecules/AdminOnlyNote/AdminOnlyNote.vue";
 import AddTeamSidebar from "@/components/molecules/AddTeamSidebar/AddTeamSidebar.vue";
@@ -105,6 +106,8 @@ const clientWidth = inject("$clientWidth");
 const NARROW = 1280;
 const narrow = computed(() => (clientWidth?.value || window.innerWidth) < NARROW);
 const drawer = ref(false);
+const drawerPanel = ref(null);
+useSwipeClose(drawerPanel, { direction: "left", close: () => { drawer.value = false; } });
 const openTeamSidebar = ref(false);
 const isActiveCreateSidebar = ref(false);
 

@@ -4,6 +4,9 @@ import { isAddedRow } from "@/views/Projects/composables/taskHomeMark";
 const hasKey = (task) => Boolean(task.TaskKey) && task.TaskKey !== "--";
 const hasSubtasks = (task) => Number(task.subTasks || 0) > 0;
 
+/* A desktop browser can share too, but there the copied link is what people use. */
+const canShare = () => typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches === true;
+
 /* The task menu of the Board card and the List row: every item once, in the order shown,
  * with its label and the rule that decides whether a task gets it. Each view supplies only
  * what happens when an item is picked. */
@@ -11,6 +14,7 @@ export const TASK_MENU = Object.freeze([
     { id: "rename", labelKey: "List.menu_rename", group: "task", shown: ({ rights }) => rights.rename },
     { id: "subtask", labelKey: "List.menu_subtask", group: "task", shown: ({ rights, canNest }) => rights.subtask && canNest },
     { id: "copy-link", labelKey: "List.menu_copy_link", group: "task" },
+    { id: "share", labelKey: "List.menu_share", group: "task", shown: canShare },
     { id: "copy-key", labelKey: "List.menu_copy_key", group: "task", shown: ({ task }) => hasKey(task) },
     { id: "new-tab", labelKey: "List.menu_new_tab", group: "task" },
     { id: "open", labelKey: "List.menu_open", group: "task" },

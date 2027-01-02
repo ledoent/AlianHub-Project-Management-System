@@ -14,7 +14,7 @@
             >
                 <div class="amd__head">
                     <span :id="titleId" class="ah-h3 amd__title">{{ $t('AskMemory.title') }}</span>
-                    <button ref="closer" type="button" class="ah-btn ah-btn--ghost ah-btn--sm" :aria-label="$t('AskMemory.close')" data-test="memory-close" @click="$emit('close')">
+                    <button ref="closer" type="button" class="ah-btn ah-btn--ghost ah-btn--sm ah-hit" :aria-label="$t('AskMemory.close')" data-test="memory-close" @click="$emit('close')">
                         <ShellIcon name="x" :size="15" />
                     </button>
                 </div>

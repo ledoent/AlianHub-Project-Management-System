@@ -504,7 +504,7 @@
     .ah-detail__sheet {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 46; max-height: 78dvh;
         border-radius: var(--r-modal) var(--r-modal) 0 0; box-shadow: var(--shadow-modal); background: var(--surface);
-        padding: 8px 16px 28px;
+        padding: 8px 16px 28px; overscroll-behavior: none;
     }
     .ah-detail__sheet-head { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; position: relative; }
     .ah-detail__sheet-head .ah-h3 { flex: 1; }

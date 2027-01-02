@@ -33,7 +33,7 @@
                         <div class="cursor-pointer d-flex align-items-center text-nowrap">
                             <slot name="head-right">
                                 <button v-if="multiSelect && showClear" type="button" class="mr-1" :class="[themed ? 'ah-btn ah-btn--secondary ah-btn--sm' : 'clear-all outline-primary sidebar-bg-light-gray sidebar-black', {'opacity-5 cursor-default': !value.length, 'opacity-10 cursor-pointer': value.length}]" @click="$emit('clear')">{{$t('Filters.clearall')}}</button>
-                                <button type="button" class="sidebar-close" :aria-label="$t('Projects.close')" @click="$emit('update:visible', !visible)">
+                                <button type="button" class="sidebar-close ah-hit" :aria-label="$t('Projects.close')" @click="$emit('update:visible', !visible)">
                                     <ShellIcon v-if="themed" name="x" :size="15" />
                                     <img v-else :src="closeBlueImage" alt="" class="cursor-pointer"/>
                                 </button>

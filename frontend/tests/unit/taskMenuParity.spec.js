@@ -41,7 +41,7 @@ import { templateDialog, closeTemplateDialog } from '@/components/molecules/Task
 import { dismissUndoToast, runUndo, undoToast } from '@/composable/useUndoToast';
 import en from '@/locales/en';
 
-const ALL = ['rename', 'subtask', 'copy-link', 'copy-key', 'new-tab', 'open', 'save-template',
+const ALL = ['rename', 'subtask', 'copy-link', 'share', 'copy-key', 'new-tab', 'open', 'save-template',
     'flag', 'unflag', 'convert-subtask', 'convert-list', 'move', 'remove-from-list', 'duplicate', 'duplicate-subtasks', 'merge',
     'archive', 'restore', 'delete'];
 
@@ -157,8 +157,8 @@ describe('the one definition of the task menu', () => {
         }
     });
 
-    it('with every permission an open task gets everything but restore', () => {
-        expect(taskMenuItems(task(), rightsNow()).map((item) => item.id)).toEqual(ALL.filter((id) => !['restore', 'remove-from-list', 'unflag'].includes(id)));
+    it('with every permission an open task gets everything but restore, and sharing is for phones', () => {
+        expect(taskMenuItems(task(), rightsNow()).map((item) => item.id)).toEqual(ALL.filter((id) => !['restore', 'remove-from-list', 'unflag', 'share'].includes(id)));
     });
 
     it('offers Add flag on an unflagged task and Remove flag on a flagged one, behind the status right', () => {
